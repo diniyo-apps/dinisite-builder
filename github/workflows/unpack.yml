@@ -1,0 +1,39 @@
+name: Unpack source
+
+on:
+  push:
+    paths:
+      - 'dinisite-builder-source.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip source into repo root and commit
+        run: |
+          if [ ! -f dinisite-builder-source.zip ]; then
+            echo "No zip found, nothing to do."
+            exit 0
+          fi
+          mkdir tmp_unzip
+          unzip -q dinisite-builder-source.zip -d tmp_unzip
+          cp -a tmp_unzip/dinisite-builder/. .
+          rm -rf tmp_unzip dinisite-builder-source.zip
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack DiniSite Builder source"
+          git push
+
+      - name: Check the app builds
+        run: |
+          if [ -f package.json ]; then
+            npm ci || npm install
+            npm run build
+          fi
