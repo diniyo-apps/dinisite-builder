@@ -1,0 +1,343 @@
+import { produce } from 'immer';
+import { create } from 'zustand';
+import type { BlockType, Page, Section, Settings, Site, Tokens, Brand } from '../types';
+import { blankPage } from './factory';
+import { buildSections, templateCopy } from './copy';
+import { loadAllSites, loadSettings, saveSettings, saveSiteLocal, deleteSiteLocal, supabaseDelete, supabasePush, supabaseReady } from './storage';
+import { debounce, setPath, uid } from './util';
+
+export type Device = 'desktop' | 'tablet' | 'mobile';
+export type View = 'dashboard' | 'wizard' | 'editor';
+
+interface Store {
+  ready: boolean;
+  view: View;
+  sites: Site[];
+  site: Site | null;
+  pageId: string;
+  selectedId: string | null;
+  past: Site[];
+  future: Site[];
+  settings: Settings;
+  device: Device;
+  toast: string;
+  saving: boolean;
+
+  init(): Promise<void>;
+  setView(v: View): void;
+  setDevice(d: Device): void;
+  notify(msg: string): void;
+  updateSettings(p: Partial<Settings>): void;
+
+  addSite(s: Site): void;
+  openSite(id: string): void;
+  closeSite(): void;
+  deleteSite(id: string): void;
+  duplicateSite(id: string, asTemplate?: boolean): void;
+  importSite(s: Site): void;
+  mergeRemote(sites: Site[]): void;
+
+  update(mut: (s: Site) => void, coalesce?: string): void;
+  undo(): void;
+  redo(): void;
+
+  select(id: string | null): void;
+  setPage(id: string): void;
+  curPage(): Page | null;
+
+  addSection(type: BlockType, afterId?: string | null): string | null;
+  removeSection(id: string): void;
+  duplicateSection(id: string): void;
+  moveSection(id: string, dir: -1 | 1): void;
+  reorder(activeId: string, overId: string): void;
+  setProp(sid: string, path: string, value: any, coalesce?: boolean): void;
+  replaceProps(sid: string, props: Record<string, any>): void;
+
+  setTokens(p: Partial<Tokens>): void;
+  applyPalette(p: Partial<Tokens>): void;
+  setBrand(p: Partial<Brand>): void;
+  setSiteMeta(p: Partial<Pick<Site, 'name' | 'lang' | 'siteUrl' | 'storage'>>): void;
+  addPage(name: string): void;
+  removePage(id: string): void;
+  updatePage(id: string, p: Partial<Page>): void;
+  duplicatePage(id: string): void;
+}
+
+let lastKey = '';
+let lastAt = 0;
+
+const persist = debounce((s: Site, settings: Settings, setSaving: (b: boolean) => void, onErr: (m: string) => void) => {
+  saveSiteLocal(s).catch(() => onErr('Could not save locally (browser storage full?)'));
+  if (s.storage === 'supabase' && supabaseReady(settings)) {
+    setSaving(true);
+    supabasePush(settings, s)
+      .catch((e) => onErr(String(e.message || e)))
+      .finally(() => setSaving(false));
+  }
+}, 700);
+
+export const useStore = create<Store>((set, get) => {
+  const commit = (next: Site, coalesce?: string) => {
+    const { site, past, settings } = get();
+    if (!site || next === site) return;
+    const now = Date.now();
+    const merge = coalesce && coalesce === lastKey && now - lastAt < 1200;
+    lastKey = coalesce || '';
+    lastAt = now;
+    set({
+      site: next,
+      sites: get().sites.map((s) => (s.id === next.id ? next : s)),
+      past: merge ? past : [...past.slice(-99), site],
+      future: [],
+    });
+    persist(next, settings, (b) => set({ saving: b }), (m) => get().notify(m));
+  };
+
+  const edit = (mut: (d: Site) => void, coalesce?: string) => {
+    const { site } = get();
+    if (!site) return;
+    const next = produce(site, (d) => {
+      mut(d as Site);
+      (d as Site).updatedAt = Date.now();
+    });
+    commit(next, coalesce);
+  };
+
+  const sec = (d: Site, pageId: string) => d.pages.find((p) => p.id === pageId)?.sections;
+
+  return {
+    ready: false,
+    view: 'dashboard',
+    sites: [],
+    site: null,
+    pageId: '',
+    selectedId: null,
+    past: [],
+    future: [],
+    settings: loadSettings(),
+    device: 'desktop',
+    toast: '',
+    saving: false,
+
+    async init() {
+      const sites = await loadAllSites();
+      set({ sites, ready: true });
+    },
+    setView: (view) => set({ view }),
+    setDevice: (device) => set({ device }),
+    notify(toast) {
+      set({ toast });
+      setTimeout(() => get().toast === toast && set({ toast: '' }), 3800);
+    },
+    updateSettings(p) {
+      const settings = { ...get().settings, ...p };
+      saveSettings(settings);
+      set({ settings });
+    },
+
+    addSite(s) {
+      saveSiteLocal(s);
+      set({ sites: [s, ...get().sites], site: s, pageId: s.pages[0].id, selectedId: null, past: [], future: [], view: 'editor' });
+      lastKey = '';
+    },
+    openSite(id) {
+      const s = get().sites.find((x) => x.id === id);
+      if (!s) return;
+      set({ site: s, pageId: s.pages[0].id, selectedId: null, past: [], future: [], view: 'editor' });
+      lastKey = '';
+    },
+    closeSite() {
+      set({ site: null, view: 'dashboard', selectedId: null });
+    },
+    deleteSite(id) {
+      const s = get().sites.find((x) => x.id === id);
+      deleteSiteLocal(id);
+      if (s?.storage === 'supabase' && supabaseReady(get().settings)) supabaseDelete(get().settings, id).catch(() => {});
+      set({ sites: get().sites.filter((x) => x.id !== id) });
+    },
+    duplicateSite(id, asTemplate) {
+      const s = get().sites.find((x) => x.id === id);
+      if (!s) return;
+      const copy: Site = JSON.parse(JSON.stringify(s));
+      copy.id = uid('site');
+      copy.name = asTemplate ? s.name + ' (template)' : s.name + ' copy';
+      copy.isTemplate = !!asTemplate;
+      copy.createdAt = copy.updatedAt = Date.now();
+      saveSiteLocal(copy);
+      set({ sites: [copy, ...get().sites] });
+    },
+    importSite(s) {
+      const copy: Site = { ...s, id: get().sites.some((x) => x.id === s.id) ? uid('site') : s.id, updatedAt: Date.now() };
+      saveSiteLocal(copy);
+      set({ sites: [copy, ...get().sites] });
+    },
+    mergeRemote(remote) {
+      const local = get().sites;
+      const merged = [...local];
+      let added = 0;
+      remote.forEach((r) => {
+        const i = merged.findIndex((x) => x.id === r.id);
+        if (i < 0) { merged.push(r); saveSiteLocal(r); added++; }
+        else if (r.updatedAt > merged[i].updatedAt) { merged[i] = r; saveSiteLocal(r); added++; }
+      });
+      set({ sites: merged.sort((a, b) => b.updatedAt - a.updatedAt) });
+      get().notify(added ? `Pulled ${added} project(s) from Supabase` : 'Already up to date');
+    },
+
+    update: edit,
+    undo() {
+      const { past, site, future } = get();
+      if (!past.length || !site) return;
+      const prev = past[past.length - 1];
+      lastKey = '';
+      set({ site: prev, past: past.slice(0, -1), future: [site, ...future], sites: get().sites.map((s) => (s.id === prev.id ? prev : s)) });
+      persist(prev, get().settings, (b) => set({ saving: b }), (m) => get().notify(m));
+      if (!prev.pages.some((p) => p.id === get().pageId)) set({ pageId: prev.pages[0].id });
+    },
+    redo() {
+      const { future, site, past } = get();
+      if (!future.length || !site) return;
+      const nxt = future[0];
+      lastKey = '';
+      set({ site: nxt, future: future.slice(1), past: [...past, site], sites: get().sites.map((s) => (s.id === nxt.id ? nxt : s)) });
+      persist(nxt, get().settings, (b) => set({ saving: b }), (m) => get().notify(m));
+      if (!nxt.pages.some((p) => p.id === get().pageId)) set({ pageId: nxt.pages[0].id });
+    },
+
+    select: (selectedId) => set({ selectedId }),
+    setPage: (pageId) => set({ pageId, selectedId: null }),
+    curPage() {
+      const { site, pageId } = get();
+      return site?.pages.find((p) => p.id === pageId) || site?.pages[0] || null;
+    },
+
+    addSection(type, afterId) {
+      const { site, pageId, selectedId } = get();
+      if (!site) return null;
+      const made = buildSections([type], templateCopy(site.businessType, site.brand), site.brand, { hero: 'split' })[0];
+      if (type === 'nav' || type === 'footer') {
+        const same = site.pages[0].sections.find((s) => s.type === type);
+        if (same) made.props = { ...made.props, ...JSON.parse(JSON.stringify(same.props)) };
+      }
+      let id: string | null = made.id;
+      edit((d) => {
+        const list = sec(d, pageId);
+        if (!list) { id = null; return; }
+        const anchor = afterId ?? selectedId;
+        let idx = anchor ? list.findIndex((s) => s.id === anchor) + 1 : 0;
+        if (!anchor || idx === 0) {
+          const f = list.findIndex((s) => s.type === 'footer');
+          idx = type === 'nav' ? 0 : f >= 0 && type !== 'footer' ? f : list.length;
+        }
+        list.splice(idx, 0, made as any);
+      });
+      if (id) set({ selectedId: id });
+      return id;
+    },
+    removeSection(id) {
+      edit((d) => {
+        const l = sec(d, get().pageId);
+        if (!l) return;
+        const i = l.findIndex((s) => s.id === id);
+        if (i >= 0) l.splice(i, 1);
+      });
+      if (get().selectedId === id) set({ selectedId: null });
+    },
+    duplicateSection(id) {
+      let nid: string | null = null;
+      edit((d) => {
+        const l = sec(d, get().pageId);
+        if (!l) return;
+        const i = l.findIndex((s) => s.id === id);
+        if (i < 0) return;
+        const c: Section = JSON.parse(JSON.stringify(l[i]));
+        c.id = uid('s');
+        nid = c.id;
+        l.splice(i + 1, 0, c);
+      });
+      if (nid) set({ selectedId: nid });
+    },
+    moveSection(id, dir) {
+      edit((d) => {
+        const l = sec(d, get().pageId);
+        if (!l) return;
+        const i = l.findIndex((s) => s.id === id);
+        const j = i + dir;
+        if (i < 0 || j < 0 || j >= l.length) return;
+        const [x] = l.splice(i, 1);
+        l.splice(j, 0, x);
+      });
+    },
+    reorder(activeId, overId) {
+      if (activeId === overId) return;
+      edit((d) => {
+        const l = sec(d, get().pageId);
+        if (!l) return;
+        const i = l.findIndex((s) => s.id === activeId);
+        const j = l.findIndex((s) => s.id === overId);
+        if (i < 0 || j < 0) return;
+        const [x] = l.splice(i, 1);
+        l.splice(j, 0, x);
+      });
+    },
+    setProp(sid, path, value, coalesce = true) {
+      edit((d) => {
+        const s = sec(d, get().pageId)?.find((x) => x.id === sid);
+        if (s) setPath(s.props, path, value);
+      }, coalesce ? `p:${sid}:${path}` : undefined);
+    },
+    replaceProps(sid, props) {
+      edit((d) => {
+        const s = sec(d, get().pageId)?.find((x) => x.id === sid);
+        if (s) s.props = props;
+      });
+    },
+
+    setTokens(p) {
+      edit((d) => { Object.assign(d.tokens, p); }, 'tokens:' + Object.keys(p).join(','));
+    },
+    applyPalette(p) {
+      edit((d) => { Object.assign(d.tokens, p); });
+    },
+    setBrand(p) {
+      edit((d) => { Object.assign(d.brand, p); }, 'brand:' + Object.keys(p).join(','));
+    },
+    setSiteMeta(p) {
+      edit((d) => { Object.assign(d, p); }, 'meta:' + Object.keys(p).join(','));
+    },
+    addPage(name) {
+      const { site } = get();
+      if (!site) return;
+      const pg = blankPage(site, name);
+      edit((d) => { d.pages.push(pg as any); });
+      set({ pageId: pg.id, selectedId: null });
+    },
+    removePage(id) {
+      const { site } = get();
+      if (!site || site.pages.length < 2 || site.pages[0].id === id) return;
+      edit((d) => { d.pages = d.pages.filter((p) => p.id !== id); });
+      if (get().pageId === id) set({ pageId: get().site!.pages[0].id, selectedId: null });
+    },
+    updatePage(id, p) {
+      edit((d) => {
+        const pg = d.pages.find((x) => x.id === id);
+        if (pg) Object.assign(pg, p);
+      }, 'page:' + id + ':' + Object.keys(p).join(','));
+    },
+    duplicatePage(id) {
+      const { site } = get();
+      const src = site?.pages.find((p) => p.id === id);
+      if (!site || !src) return;
+      const c: Page = JSON.parse(JSON.stringify(src));
+      c.id = uid('p');
+      c.name = src.name + ' copy';
+      let slug = (src.slug || 'home') + '-copy';
+      let n = 2;
+      while (site.pages.some((p) => p.slug === slug)) slug = (src.slug || 'home') + '-copy-' + n++;
+      c.slug = slug;
+      c.sections = c.sections.map((s) => ({ ...s, id: uid('s') }));
+      edit((d) => { d.pages.push(c as any); });
+      set({ pageId: c.id });
+    },
+  };
+});

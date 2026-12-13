@@ -1,0 +1,298 @@
+import type { Page, Section, Site } from '../types';
+import { ICON_PATHS } from './blocks';
+import { SITE_JS, editCss, siteCss } from './css';
+import { fontsHref } from './fonts';
+import { esc } from './util';
+
+export interface Ctx {
+  edit: boolean;
+  site: Site;
+  page: Page;
+  pageHref: (p: Page) => string;
+}
+
+export const pageFile = (p: Page) => (p.slug ? `${p.slug}.html` : 'index.html');
+
+const safeUrl = (u: unknown): string => {
+  const s = String(u ?? '').trim();
+  if (/^\s*(javascript|data|vbscript):/i.test(s)) return '#';
+  return esc(s || '#');
+};
+
+const icon = (name: string, cls = '') =>
+  `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.star}</svg>`;
+
+const arr = (v: any): any[] => (Array.isArray(v) ? v : []);
+
+function makeEd(c: Ctx) {
+  return (path: string) => (c.edit ? ` data-f="${path}"` : '');
+}
+
+function media(c: Ctx, src: string, alt: string, path: string, eager = false, extra = ''): string {
+  const di = c.edit ? ` data-img="${path}"` : '';
+  const inner = src
+    ? `<img src="${esc(src)}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`
+    : `<div class="ph" role="img" aria-label="${esc(alt || 'Image placeholder')}"></div>`;
+  return `<div class="media rv${extra}"${di}>${inner}</div>`;
+}
+
+function head(c: Ctx, p: any, center = true, withLead = true): string {
+  const ed = makeEd(c);
+  if (!p.eyebrow && !p.title && !p.sub) return '';
+  return `<div class="head${center ? ' c' : ''} rv">${p.eyebrow ? `<span class="eyebrow"${ed('eyebrow')}>${esc(p.eyebrow)}</span>` : ''}${p.title ? `<h2${ed('title')}>${esc(p.title)}</h2>` : ''}${withLead && p.sub ? `<p class="lead"${ed('sub')}>${esc(p.sub)}</p>` : ''}</div>`;
+}
+
+type Renderer = (sec: Section, c: Ctx) => string;
+
+const R: Record<string, Renderer> = {
+  nav(sec, c) {
+    const p = sec.props, ed = makeEd(c);
+    const home = c.site.pages[0];
+    const links = p.linkMode === 'pages'
+      ? c.site.pages.map((pg) => ({ label: pg.name, href: c.pageHref(pg), fixed: true }))
+      : arr(p.links).map((l) => ({ ...l, fixed: false }));
+    const logo = p.logo ? `<img src="${esc(p.logo)}" alt="">` : '';
+    return `<div class="wrap nav-in">
+<a class="brand" href="${esc(c.pageHref(home))}">${logo}<span${ed('brand')}>${esc(p.brand)}</span></a>
+<nav class="links" aria-label="Main">${links.map((l, i) => `<a href="${safeUrl(l.href)}"${l.fixed ? '' : ed(`links.${i}.label`)}>${esc(l.label)}</a>`).join('')}</nav>
+<div class="nav-actions">
+${c.site.tokens.darkToggle ? `<button class="icon-btn" type="button" data-toggle-theme aria-label="Toggle dark mode"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>` : ''}
+${p.cta ? `<a class="btn btn-primary btn-sm nav-cta" href="${safeUrl(p.ctaHref)}"${ed('cta')}>${esc(p.cta)}</a>` : ''}
+<button class="icon-btn burger" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+</div></div>`;
+  },
+
+  hero(sec, c) {
+    const p = sec.props, ed = makeEd(c);
+    const copy = `${p.eyebrow ? `<span class="pill rv"${ed('eyebrow')}>${esc(p.eyebrow)}</span>` : ''}
+<h1 class="rv"${ed('title')}>${esc(p.title)}</h1>
+${p.sub ? `<p class="lead rv"${ed('sub')}>${esc(p.sub)}</p>` : ''}
+<div class="actions rv">${p.cta ? `<a class="btn btn-primary" href="${safeUrl(p.ctaHref)}"${ed('cta')}>${esc(p.cta)}</a>` : ''}${p.cta2 ? `<a class="btn btn-ghost" href="${safeUrl(p.cta2Href)}"${ed('cta2')}>${esc(p.cta2)}</a>` : ''}</div>`;
+    if (p.variant === 'split') {
+      return `<div class="wrap hero-split"><div class="hero-copy">${copy}</div>${media(c, p.image, p.title, 'image', true)}</div>`;
+    }
+    return `<div class="wrap"><div class="hero-center">${copy}</div>${p.image || c.edit ? `<div style="max-width:980px;margin:3rem auto 0">${media(c, p.image, p.title, 'image', true)}</div>` : ''}</div>`;
+  },
+
+  marquee(sec) {
+    const list = arr(sec.props.items);
+    const mk = (hidden: boolean) => list.map((i) => `<span${hidden ? ' aria-hidden="true"' : ''}>${esc(i.text)}</span>`).join('');
+    const group = mk(false) + mk(true) + mk(true);
+    const dup = mk(true) + mk(true) + mk(true);
+    return `<div class="marquee"><div class="track">${group}${dup}</div></div>`;
+  },
+
+  features(sec, c) {
+    const p = sec.props, ed = makeEd(c);
+    const items = arr(p.items);
+    const body = p.variant === 'list'
+      ? `<div class="flist">${items.map((it, i) => `<div class="item rv"><div class="ico">${icon(it.icon)}</div><div><h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3><p${ed(`items.${i}.text`)}>${esc(it.text)}</p></div></div>`).join('')}</div>`
+      : `<div class="grid g3">${items.map((it, i) => `<article class="card rv"><div class="ico">${icon(it.icon)}</div><h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3><p${ed(`items.${i}.text`)}>${esc(it.text)}</p></article>`).join('')}</div>`;
+    return `<div class="wrap">${head(c, p)}${body}</div>`;
+  },
+
+  bento(sec, c) {
+    const p = sec.props, ed = makeEd(c);
+    const tiles = arr(p.items).map((it, i) => {
+      const has = !!it.image;
+      return `<article class="tile ${esc(it.size || 'normal')}${has ? ' hasimg' : ''} rv">${has ? `<img class="bgimg" src="${esc(it.image)}" alt="" loading="lazy" decoding="async">` : ''}<div class="ico">${icon(it.icon)}</div><h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3><p${ed(`items.${i}.text`)}>${esc(it.text)}</p></article>`;
+    });
+    return `<div class="wrap">${head(c, p)}<div class="bento">${tiles.join('')}</div></div>`;
+  },
+
+  about(sec, c) {
+    const p = sec.props, ed = makeEd(c);
+    const pts = arr(p.points);
+    return `<div class="wrap split${p.reverse ? ' rev' : ''}"><div class="rv">${p.eyebrow ? `<span class="eyebrow"${ed('eyebrow')}>${esc(p.eyebrow)}</span>` : ''}<h2${ed('title')}>${esc(p.title)}</h2><p class="lead"${ed('text')}>${esc(p.text)}</p>${pts.length ? `<ul class="checks">${pts.map((pt, i) => `<li>${icon('check')}<span${ed(`points.${i}.text`)}>${esc(pt.text)}</span></li>`).join('')}</ul>` : ''}</div>${media(c, p.image, p.title, 'image')}</div>`;
+  },
+
+  stats(sec, c) {
+    const ed = makeEd(c);
+    return `<div class="wrap stats">${arr(sec.props.items).map((it, i) => `<div class="stat rv"><b${ed(`items.${i}.value`)}>${esc(it.value)}</b><span${ed(`items.${i}.label`)}>${esc(it.label)}</span></div>`).join('')}</div>`;
+  },
+
+  pricing(sec, c) {
+    const p = sec.props, ed = makeEd(c);
+    const plans = arr(p.plans).map((pl, i) => {
+      const feats = String(pl.features || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      return `<article class="card plan rv${pl.highlight ? ' hl' : ''}"><h3${ed(`plans.${i}.name`)}>${esc(pl.name)}</h3><p class="sub"${ed(`plans.${i}.text`)}>${esc(pl.text)}</p><div class="price"${ed(`plans.${i}.price`)}>${esc(pl.price)}</div><ul>${feats.map((f) => `<li>${icon('check')}<span>${esc(f)}</span></li>`).join('')}</ul><a class="btn btn-primary" href="${safeUrl(pl.ctaHref)}"${ed(`plans.${i}.cta`)}>${esc(pl.cta || 'Choose')}</a></article>`;
+    });
+    return `<div class="wrap">${head(c, p)}<div class="grid plans">${plans.join('')}</div></div>`;
+  },
+
+  testimonials(sec, c) {
+    const p = sec.props, ed = makeEd(c);
+    const items = arr(p.items).map((it, i) => `<figure class="card rv" style="margin:0"><blockquote class="quote" style="margin:0 0 1.5rem"${ed(`items.${i}.quote`)}>${esc(it.quote)}</blockquote><figcaption class="who"><span class="av" aria-hidden="true">${esc(String(it.name || '?').trim().charAt(0).toUpperCase())}</span><div><b${ed(`items.${i}.name`)}>${esc(it.name)}</b><small${ed(`items.${i}.role`)}>${esc(it.role)}</small></div></figcaption></figure>`);
+    return `<div class="wrap">${head(c, p, true, false)}<div class="grid g3">${items.join('')}</div></div>`;
+  },
+
+  gallery(sec, c) {
+    const p = sec.props;
+    const figs = arr(p.items).map((it, i) => {
+      const di = c.edit ? ` data-img="items.${i}.image"` : '';
+      const inner = it.image ? `<img src="${esc(it.image)}" alt="${esc(it.alt)}" loading="lazy" decoding="async">` : `<div class="ph" role="img" aria-label="${esc(it.alt || 'Image placeholder')}"></div>`;
+      return `<figure class="rv"${di}>${inner}</figure>`;
+    });
+    return `<div class="wrap">${head(c, p, true, false)}<div class="gal">${figs.join('')}</div></div>`;
+  },
+
+  faq(sec, c) {
+    const p = sec.props, ed = makeEd(c);
+    const items = arr(p.items).map((it, i) => c.edit
+      ? `<div class="qa"><h3${ed(`items.${i}.q`)}>${esc(it.q)}</h3><p${ed(`items.${i}.a`)}>${esc(it.a)}</p></div>`
+      : `<details class="rv"><summary>${esc(it.q)}</summary><p>${esc(it.a)}</p></details>`);
+    return `<div class="wrap">${head(c, p, true, false)}<div class="faq">${items.join('')}</div></div>`;
+  },
+
+  cta(sec, c) {
+    const p = sec.props, ed = makeEd(c);
+    return `<div class="wrap cta rv"><h2${ed('title')}>${esc(p.title)}</h2>${p.text ? `<p class="lead"${ed('text')}>${esc(p.text)}</p>` : ''}${p.cta ? `<div class="actions"><a class="btn btn-primary" href="${safeUrl(p.ctaHref)}"${ed('cta')}>${esc(p.cta)}</a></div>` : ''}</div>`;
+  },
+
+  contact(sec, c) {
+    const p = sec.props, ed = makeEd(c), b = c.site.brand;
+    const mode = p.mode || 'mailto';
+    const target = p.target || (mode === 'whatsapp' ? b.whatsapp : b.email) || '';
+    const info: string[] = [];
+    if (b.email) info.push(`<li><span class="ico">${icon('mail')}</span><a href="mailto:${esc(b.email)}">${esc(b.email)}</a></li>`);
+    if (b.phone) info.push(`<li><span class="ico">${icon('phone')}</span><a href="tel:${esc(b.phone.replace(/[^+\d]/g, ''))}">${esc(b.phone)}</a></li>`);
+    if (b.address) info.push(`<li><span class="ico">${icon('pin')}</span><span>${esc(b.address)}</span></li>`);
+    const formAttrs = mode === 'formspree' && !c.edit ? ` action="${safeUrl(target)}" method="POST"` : '';
+    return `<div class="wrap contact"><div class="rv">${p.eyebrow ? `<span class="eyebrow"${ed('eyebrow')}>${esc(p.eyebrow)}</span>` : ''}<h2${ed('title')}>${esc(p.title)}</h2><p class="lead"${ed('text')}>${esc(p.text)}</p>${info.length ? `<ul class="cinfo">${info.join('')}</ul>` : ''}</div>
+<form class="card rv" data-mode="${esc(mode)}" data-target="${esc(target)}"${formAttrs}>
+<div class="row"><label for="${sec.id}-n">Your name</label><input id="${sec.id}-n" name="name" type="text" autocomplete="name" required></div>
+<div class="row"><label for="${sec.id}-e">Email</label><input id="${sec.id}-e" name="email" type="email" autocomplete="email" required></div>
+<div class="row"><label for="${sec.id}-m">Message</label><textarea id="${sec.id}-m" name="message" required></textarea></div>
+<button class="btn btn-primary" type="submit"${ed('button')}>${esc(p.button || 'Send')}</button>
+</form></div>`;
+  },
+
+  footer(sec, c) {
+    const p = sec.props, ed = makeEd(c);
+    return `<div class="wrap"><div class="foot"><div><a class="brand" href="${esc(c.pageHref(c.site.pages[0]))}"><span${ed('brand')}>${esc(p.brand)}</span></a><p${ed('text')} style="margin-top:.8rem">${esc(p.text)}</p></div><nav aria-label="Footer">${arr(p.links).map((l, i) => `<a href="${safeUrl(l.href)}"${ed(`links.${i}.label`)}>${esc(l.label)}</a>`).join('')}</nav></div><div class="copy"${ed('copyright')}>${esc(p.copyright)}</div></div>`;
+  },
+};
+
+function wrapSection(sec: Section, c: Ctx): string {
+  const p = sec.props;
+  const render = R[sec.type];
+  if (!render) return '';
+  const tone = p.tone && p.tone !== 'default' ? ` tone-${p.tone}` : '';
+  const id = p.anchor ? ` id="${esc(String(p.anchor).replace(/[^\w-]/g, ''))}"` : '';
+  const di = c.edit ? ` data-sid="${sec.id}" data-type="${sec.type}"` : '';
+  const tag = sec.type === 'nav' ? 'header' : sec.type === 'footer' ? 'footer' : 'section';
+  const extra = sec.type === 'nav' ? ' nav' : sec.type === 'hero' ? ' hero' : '';
+  return `<${tag}${id} class="sec sec-${sec.type}${extra}${tone}"${di}>${render(sec, c)}</${tag}>`;
+}
+
+export function renderBody(site: Site, page: Page, edit: boolean, pageHref?: (p: Page) => string): string {
+  const c: Ctx = { edit, site, page, pageHref: pageHref || (edit ? () => '#' : pageFile) };
+  const vis = page.sections.filter((s) => !s.props.hidden);
+  const navs = vis.filter((s) => s.type === 'nav').map((s) => wrapSection(s, c));
+  const foots = vis.filter((s) => s.type === 'footer').map((s) => wrapSection(s, c));
+  const mains = vis.filter((s) => s.type !== 'nav' && s.type !== 'footer').map((s) => wrapSection(s, c));
+  return `${edit ? '' : '<a href="#main" class="skip">Skip to content</a>'}${navs.join('')}<main id="main">${mains.join('')}</main>${foots.join('')}`;
+}
+
+export function htmlAttrs(site: Site, edit: boolean) {
+  const t = site.tokens;
+  return {
+    lang: site.lang || 'en',
+    theme: t.mode,
+    style: t.style,
+    cls: [edit ? 'edit' : '', t.motion && !edit ? 'motion' : ''].filter(Boolean).join(' '),
+    allowToggle: t.darkToggle ? '1' : '0',
+  };
+}
+
+const SKIP_CSS = `.skip{position:absolute;left:-999px;top:0;background:var(--primary);color:var(--on-primary);padding:.6rem 1rem;z-index:999;border-radius:0 0 8px 0}.skip:focus{left:0}h1,h2,h3,p,blockquote,.lead,small,span.eyebrow{white-space:pre-line}`;
+
+export function fullCss(site: Site, edit: boolean): string {
+  return siteCss(site.tokens) + SKIP_CSS + (edit ? editCss() : '');
+}
+
+function favicon(site: Site): string {
+  const ch = (site.brand.name || site.name || 'D').trim().charAt(0).toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${site.tokens.primary}"/><text x="32" y="44" font-size="34" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" fill="#fff">${esc(ch)}</text></svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+function jsonLd(site: Site, page: Page, url: string): string {
+  const b = site.brand;
+  const graph: any[] = [{
+    '@type': 'Organization', name: b.name || site.name, ...(url ? { url: site.siteUrl } : {}),
+    ...(b.email ? { email: b.email } : {}), ...(b.phone ? { telephone: b.phone } : {}), ...(b.address ? { address: b.address } : {}),
+  }];
+  const faq = page.sections.filter((s) => s.type === 'faq' && !s.props.hidden).flatMap((s) => arr(s.props.items));
+  if (faq.length) graph.push({ '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) });
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+}
+
+/** Full standalone HTML document for a page (used for export, new-tab preview and checks). */
+export function renderDocument(site: Site, page: Page, pageHref?: (p: Page) => string): string {
+  const a = htmlAttrs(site, false);
+  const t = site.tokens;
+  const title = page.title || `${page.name} | ${site.brand.name || site.name}`;
+  const desc = page.description || site.brand.tagline || '';
+  const base = site.siteUrl ? site.siteUrl.replace(/\/+$/, '') : '';
+  const canonical = base ? `${base}/${page.slug ? page.slug + '.html' : ''}` : '';
+  const fonts = fontsHref(t.headingFont, t.bodyFont);
+  return `<!doctype html>
+<html lang="${esc(a.lang)}" data-theme="${a.theme}" data-style="${a.style}" data-allow-toggle="${a.allowToggle}"${a.cls ? ` class="${a.cls}"` : ''}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+${desc ? `<meta name="description" content="${esc(desc)}">` : ''}
+<meta name="theme-color" content="${esc(t.primary)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}">
+${desc ? `<meta property="og:description" content="${esc(desc)}">` : ''}
+${canonical ? `<link rel="canonical" href="${esc(canonical)}"><meta property="og:url" content="${esc(canonical)}">` : ''}
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="${favicon(site)}">
+${fonts ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${fonts}">` : ''}
+<style>${fullCss(site, false)}</style>
+<script type="application/ld+json">${jsonLd(site, page, base)}</script>
+</head>
+<body>
+${renderBody(site, page, false, pageHref || pageFile)}
+<script>${SITE_JS}</script>
+</body>
+</html>
+`;
+}
+
+/** Shell document loaded once into the editor iframe; content is pushed in via postMessage. */
+export const PREVIEW_SHELL = `<!doctype html><html class="edit"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link id="fonts" rel="stylesheet" href=""><style id="sitecss"></style></head><body><div id="app"></div><script>${SITE_JS}</script><script>
+(function(){
+var d=document,h=d.documentElement,app=d.getElementById('app');
+function send(m){m.src='dinisite';parent.postMessage(m,'*')}
+var tb=null,selId=null;
+function mkTb(){tb=d.createElement('div');tb.id='ds-tb';tb.innerHTML='<span id="ds-tb-l"></span><button data-a="up" title="Move up">↑</button><button data-a="down" title="Move down">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="ai" title="Rewrite with AI">✨</button><button data-a="del" class="danger" title="Delete">🗑</button>';d.body.appendChild(tb);tb.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;e.stopPropagation();send({type:'action',act:b.dataset.a,sid:selId})})}
+function placeTb(){var s=selId&&d.querySelector('[data-sid="'+selId+'"]');if(!s){if(tb)tb.style.display='none';return}
+if(!tb)mkTb();var r=s.getBoundingClientRect();tb.style.display='flex';tb.style.top=Math.max(4,r.top+window.scrollY+6)+'px';tb.style.left=Math.max(4,r.right+window.scrollX-tb.offsetWidth-8)+'px';d.getElementById('ds-tb-l').textContent=s.dataset.type||''}
+function mark(){d.querySelectorAll('[data-sid].sel').forEach(function(e){e.classList.remove('sel')});var s=selId&&d.querySelector('[data-sid="'+selId+'"]');if(s)s.classList.add('sel');placeTb()}
+function prep(){app.querySelectorAll('[data-f]').forEach(function(el){el.setAttribute('contenteditable','true');el.setAttribute('spellcheck','true')})}
+window.addEventListener('message',function(e){var m=e.data;if(!m||m.src!=='dinisite-parent')return;
+ if(m.type==='render'){var y=window.scrollY;h.setAttribute('lang',m.lang||'en');h.setAttribute('data-theme',m.theme);h.setAttribute('data-style',m.style);h.setAttribute('data-allow-toggle','0');
+  var f=d.getElementById('fonts');if(f.getAttribute('href')!==m.fonts)f.setAttribute('href',m.fonts);
+  d.getElementById('sitecss').textContent=m.css;app.innerHTML=m.html;prep();window.scrollTo(0,y);mark()}
+ if(m.type==='select'){selId=m.sid;mark();if(m.scroll){var s=d.querySelector('[data-sid="'+m.sid+'"]');if(s)s.scrollIntoView({behavior:'smooth',block:'start'})}}
+});
+d.addEventListener('click',function(e){
+ var a=e.target.closest('a');if(a)e.preventDefault();
+ if(e.target.closest('#ds-tb'))return;
+ var imgEl=e.target.closest('[data-img]');
+ var sec=e.target.closest('[data-sid]');
+ if(sec&&sec.dataset.sid!==selId){selId=sec.dataset.sid;mark();send({type:'select',sid:selId})}
+ if(imgEl&&!e.target.closest('[data-f]')){send({type:'pickImage',sid:sec&&sec.dataset.sid,path:imgEl.getAttribute('data-img')})}
+},true);
+d.addEventListener('submit',function(e){e.preventDefault()},true);
+d.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.closest&&e.target.closest('[data-f]')&&!e.shiftKey){e.preventDefault();e.target.blur()}if(e.key==='Escape'&&e.target.blur)e.target.blur()});
+d.addEventListener('paste',function(e){var t=e.target.closest&&e.target.closest('[data-f]');if(!t)return;e.preventDefault();var txt=(e.clipboardData||window.clipboardData).getData('text/plain');d.execCommand('insertText',false,txt)});
+d.addEventListener('focusout',function(e){var el=e.target.closest&&e.target.closest('[data-f]');if(!el)return;var sec=el.closest('[data-sid]');if(!sec)return;send({type:'edit',sid:sec.dataset.sid,path:el.getAttribute('data-f'),value:el.innerText.replace(/\\u00a0/g,' ').trim()})});
+window.addEventListener('scroll',placeTb,{passive:true});window.addEventListener('resize',placeTb);
+send({type:'ready'});
+})();
+</script></body></html>`;

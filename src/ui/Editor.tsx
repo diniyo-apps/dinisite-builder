@@ -1,0 +1,268 @@
+import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { useEffect, useMemo, useState } from 'react';
+import { aiConfigured } from '../lib/ai';
+import { BLOCKS, getBlock } from '../lib/blocks';
+import { pageFile, renderDocument } from '../lib/render';
+import { supabaseReady } from '../lib/storage';
+import { useStore } from '../lib/store';
+import type { Section } from '../types';
+import { DesignPanel } from './DesignPanel';
+import { AiRewrite, Inspector } from './Inspector';
+import { Preview } from './Preview';
+import { PublishModal } from './PublishModal';
+import { SettingsModal } from './SettingsModal';
+import { ToolsModal } from './Tools';
+import { Field } from './common';
+
+type Panel = 'sections' | 'design' | 'pages' | 'site';
+
+export function Editor() {
+  const site = useStore((s) => s.site)!;
+  const closeSite = useStore((s) => s.closeSite);
+  const undo = useStore((s) => s.undo);
+  const redo = useStore((s) => s.redo);
+  const canUndo = useStore((s) => s.past.length > 0);
+  const canRedo = useStore((s) => s.future.length > 0);
+  const device = useStore((s) => s.device);
+  const setDevice = useStore((s) => s.setDevice);
+  const saving = useStore((s) => s.saving);
+  const selectedId = useStore((s) => s.selectedId);
+  const settings = useStore((s) => s.settings);
+  const select = useStore((s) => s.select);
+  const pageId = useStore((s) => s.pageId);
+  const setPage = useStore((s) => s.setPage);
+
+  const [panel, setPanel] = useState<Panel>('sections');
+  const [modal, setModal] = useState<null | 'tools' | 'publish' | 'settings'>(null);
+  const [aiFor, setAiFor] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('preview');
+
+  const page = site.pages.find((p) => p.id === pageId) || site.pages[0];
+  const selected = page.sections.find((s) => s.id === selectedId) || null;
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t && (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName))) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+      if (e.key === 'Delete' && selectedId) useStore.getState().removeSection(selectedId);
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [undo, redo, selectedId]);
+
+  const openTab = () => {
+    const html = renderDocument(site, page, (p) => '#' + pageFile(p));
+    const blob = new Blob([html], { type: 'text/html' });
+    window.open(URL.createObjectURL(blob), '_blank');
+  };
+
+  const aiSection = aiFor ? page.sections.find((s) => s.id === aiFor) : null;
+
+  return (
+    <div className="editor">
+      <header className="ed-top">
+        <button className="btn ghost sm" onClick={closeSite} title="Back to projects">← Projects</button>
+        <input className="site-name" value={site.name} onChange={(e) => useStore.getState().setSiteMeta({ name: e.target.value })} aria-label="Project name" />
+        <span className="save">{saving ? '☁ Syncing…' : '✓ Saved'}</span>
+        <div className="spacer" />
+        <div className="seg sm devs" aria-label="Preview size">
+          {([['desktop', '🖥'], ['tablet', '📱'], ['mobile', '📲']] as const).map(([d, ic]) => (
+            <button key={d} className={device === d ? 'on' : ''} onClick={() => setDevice(d)} title={d}>{ic}<span className="hide-s"> {d}</span></button>
+          ))}
+        </div>
+        <button className="btn ghost sm" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">↶</button>
+        <button className="btn ghost sm" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)">↷</button>
+        <button className="btn ghost sm hide-s" onClick={openTab}>↗ Preview</button>
+        <button className="btn ghost sm" onClick={() => setModal('tools')}>🧰 Tools</button>
+        <button className="btn primary sm" onClick={() => setModal('publish')}>🚀 Export</button>
+      </header>
+
+      <div className="mtabs">
+        <button className={mobileTab === 'edit' ? 'on' : ''} onClick={() => setMobileTab('edit')}>✏️ Edit</button>
+        <button className={mobileTab === 'preview' ? 'on' : ''} onClick={() => setMobileTab('preview')}>👁 Preview</button>
+      </div>
+
+      <div className={'ed-body m-' + mobileTab}>
+        <aside className="ed-left">
+          <nav className="ptabs">
+            {([['sections', '☰', 'Sections'], ['design', '🎨', 'Design'], ['pages', '📄', 'Pages'], ['site', '⚙', 'Site']] as const).map(([k, ic, l]) => (
+              <button key={k} className={panel === k ? 'on' : ''} onClick={() => setPanel(k)}><span>{ic}</span>{l}</button>
+            ))}
+          </nav>
+          <div className="ed-left-body">
+            {panel === 'sections' && <SectionsPanel onEdit={() => setMobileTab('edit')} />}
+            {panel === 'design' && <DesignPanel />}
+            {panel === 'pages' && <PagesPanel />}
+            {panel === 'site' && <SitePanel openSettings={() => setModal('settings')} />}
+          </div>
+        </aside>
+
+        <main className="ed-center">
+          {site.pages.length > 1 && (
+            <div className="page-tabs">
+              {site.pages.map((p) => <button key={p.id} className={p.id === page.id ? 'on' : ''} onClick={() => setPage(p.id)}>{p.name}</button>)}
+            </div>
+          )}
+          <Preview onAiSection={(id) => setAiFor(id)} />
+        </main>
+
+        <aside className={'ed-right' + (selected ? ' has' : '')}>
+          {selected ? (
+            <Inspector key={selected.id} section={selected} />
+          ) : (
+            <div className="insp-empty">
+              <div className="em">👆</div>
+              <b>Select a section</b>
+              <p>Click any section in the preview or in the list to edit its content and settings. Click text to type directly.</p>
+              <button className="btn sm" onClick={() => { setPanel('sections'); setMobileTab('edit'); }}>＋ Add a section</button>
+            </div>
+          )}
+          {selected && <button className="close-insp" onClick={() => select(null)}>Done</button>}
+        </aside>
+      </div>
+
+      {modal === 'tools' && <ToolsModal onClose={() => setModal(null)} />}
+      {modal === 'publish' && <PublishModal onClose={() => setModal(null)} openSettings={() => setModal('settings')} />}
+      {modal === 'settings' && <SettingsModal onClose={() => setModal(null)} />}
+      {aiSection && <AiRewrite section={aiSection} onClose={() => setAiFor(null)} configured={aiConfigured(settings)} />}
+    </div>
+  );
+}
+
+function SortableRow({ s, active, onClick }: { s: Section; active: boolean; onClick: () => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: s.id });
+  const def = getBlock(s.type);
+  return (
+    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }} className={'srow' + (active ? ' on' : '') + (s.props.hidden ? ' hidden' : '')}>
+      <button className="grip" {...attributes} {...listeners} aria-label={`Drag ${def.label}`} title="Drag to reorder">⠿</button>
+      <button className="srow-main" onClick={onClick}>
+        <span className="ic">{def.icon}</span>
+        <span className="tx"><b>{def.label}</b><small>{String(s.props.title || s.props.brand || s.props.eyebrow || '').slice(0, 34)}</small></span>
+        {s.props.hidden && <em>hidden</em>}
+      </button>
+    </li>
+  );
+}
+
+function SectionsPanel({ onEdit }: { onEdit: () => void }) {
+  const page = useStore((s) => s.curPage())!;
+  const selectedId = useStore((s) => s.selectedId);
+  const select = useStore((s) => s.select);
+  const reorder = useStore((s) => s.reorder);
+  const add = useStore((s) => s.addSection);
+  const [adding, setAdding] = useState(false);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const ids = useMemo(() => page.sections.map((s) => s.id), [page.sections]);
+  const onEnd = (e: DragEndEvent) => e.over && reorder(String(e.active.id), String(e.over.id));
+
+  return (
+    <div className="panel-body">
+      <div className="panel-h">
+        <h3>{page.name} sections</h3>
+        <button className="btn sm primary" onClick={() => setAdding(!adding)}>{adding ? '✕ Close' : '＋ Add'}</button>
+      </div>
+      {adding && (
+        <div className="block-grid">
+          {BLOCKS.map((b) => (
+            <button key={b.type} className="block-card" onClick={() => { add(b.type); setAdding(false); onEdit(); }}>
+              <span>{b.icon}</span><b>{b.label}</b><small>{b.desc}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          <ul className="slist">
+            {page.sections.map((s) => <SortableRow key={s.id} s={s} active={s.id === selectedId} onClick={() => { select(s.id); onEdit(); }} />)}
+          </ul>
+        </SortableContext>
+      </DndContext>
+      {!page.sections.length && <p className="muted">This page is empty. Click “Add” to place your first section.</p>}
+    </div>
+  );
+}
+
+function PagesPanel() {
+  const site = useStore((s) => s.site)!;
+  const pageId = useStore((s) => s.pageId);
+  const setPage = useStore((s) => s.setPage);
+  const addPage = useStore((s) => s.addPage);
+  const removePage = useStore((s) => s.removePage);
+  const dupPage = useStore((s) => s.duplicatePage);
+  const updatePage = useStore((s) => s.updatePage);
+  const [name, setName] = useState('');
+  const page = site.pages.find((p) => p.id === pageId) || site.pages[0];
+  const isHome = page.id === site.pages[0].id;
+  const titleLen = page.title.length, descLen = page.description.length;
+
+  return (
+    <div className="panel-body">
+      <h3>Pages</h3>
+      <ul className="plist">
+        {site.pages.map((p, i) => (
+          <li key={p.id} className={p.id === page.id ? 'on' : ''}>
+            <button onClick={() => setPage(p.id)}>{p.name}<small>{i === 0 ? 'index.html (home)' : p.slug + '.html'}</small></button>
+          </li>
+        ))}
+      </ul>
+      <div className="urlrow">
+        <input placeholder="New page name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) { addPage(name.trim()); setName(''); } }} />
+        <button className="btn sm" disabled={!name.trim()} onClick={() => { addPage(name.trim()); setName(''); }}>Add</button>
+      </div>
+      <p className="muted small">Tip: set a navigation to “Pages of this site” to link all pages automatically.</p>
+
+      <h3>“{page.name}” — SEO</h3>
+      <Field label="Menu / page name"><input value={page.name} onChange={(e) => updatePage(page.id, { name: e.target.value })} /></Field>
+      {!isHome && <Field label="Address (slug)" hint={`Published as ${page.slug}.html`}><input value={page.slug} onChange={(e) => updatePage(page.id, { slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-') })} /></Field>}
+      <Field label={`Search title (${titleLen}/60)`}><input value={page.title} onChange={(e) => updatePage(page.id, { title: e.target.value })} /></Field>
+      <Field label={`Search description (${descLen}/160)`}><textarea rows={3} value={page.description} onChange={(e) => updatePage(page.id, { description: e.target.value })} /></Field>
+      <div className={'serp'}>
+        <small>Google preview</small>
+        <b>{page.title || 'Page title'}</b>
+        <span>{(site.siteUrl || 'https://yoursite.com') + '/' + (page.slug ? page.slug + '.html' : '')}</span>
+        <p>{page.description || 'Add a description so people know what to expect.'}</p>
+      </div>
+      <div className="row-btns2">
+        <button className="btn sm ghost" onClick={() => dupPage(page.id)}>⧉ Duplicate page</button>
+        {!isHome && <button className="btn sm ghost danger" onClick={() => confirm('Delete this page?') && removePage(page.id)}>🗑 Delete page</button>}
+      </div>
+    </div>
+  );
+}
+
+function SitePanel({ openSettings }: { openSettings: () => void }) {
+  const site = useStore((s) => s.site)!;
+  const settings = useStore((s) => s.settings);
+  const setBrand = useStore((s) => s.setBrand);
+  const setMeta = useStore((s) => s.setSiteMeta);
+  const b = site.brand;
+  const sbOk = supabaseReady(settings);
+  return (
+    <div className="panel-body">
+      <h3>Brand & contact</h3>
+      <Field label="Business name"><input value={b.name} onChange={(e) => setBrand({ name: e.target.value })} /></Field>
+      <Field label="Tagline"><input value={b.tagline} onChange={(e) => setBrand({ tagline: e.target.value })} /></Field>
+      <Field label="Email"><input type="email" value={b.email} onChange={(e) => setBrand({ email: e.target.value })} /></Field>
+      <Field label="Phone"><input value={b.phone} onChange={(e) => setBrand({ phone: e.target.value })} /></Field>
+      <Field label="WhatsApp number" hint="Country code, digits only"><input value={b.whatsapp} onChange={(e) => setBrand({ whatsapp: e.target.value })} /></Field>
+      <Field label="Address"><input value={b.address} onChange={(e) => setBrand({ address: e.target.value })} /></Field>
+
+      <h3>Website</h3>
+      <Field label="Final website address" hint="Used for canonical links and sitemap, e.g. https://example.com"><input value={site.siteUrl} onChange={(e) => setMeta({ siteUrl: e.target.value.trim() })} placeholder="https://" /></Field>
+      <Field label="Language code"><input value={site.lang} onChange={(e) => setMeta({ lang: e.target.value.trim() })} placeholder="en" /></Field>
+
+      <h3>Where to save this project</h3>
+      <div className="seg">
+        <button className={site.storage === 'local' ? 'on' : ''} onClick={() => setMeta({ storage: 'local' })}>💾 This browser</button>
+        <button className={site.storage === 'supabase' ? 'on' : ''} onClick={() => (sbOk ? setMeta({ storage: 'supabase' }) : openSettings())}>☁ Supabase</button>
+      </div>
+      {site.storage === 'supabase' && <p className="okbox small">Syncing to your Supabase database on every change.</p>}
+      {!sbOk && <p className="muted small">To use Supabase, add your project URL and key in Settings → Database.</p>}
+      <button className="btn sm ghost" onClick={openSettings}>⚙ Open settings</button>
+    </div>
+  );
+}

@@ -1,0 +1,112 @@
+import type { Copy, Section, Settings } from '../types';
+import { textPaths } from './blocks';
+import { setPath } from './util';
+
+export function aiConfigured(s: Settings): boolean {
+  return s.aiProvider === 'openrouter' ? !!s.openrouterKey : !!s.claudeKey;
+}
+
+async function callAI(s: Settings, system: string, user: string, maxTokens = 2500): Promise<string> {
+  if (!aiConfigured(s)) throw new Error('Add your OpenRouter or Claude API key in Settings first.');
+  if (s.aiProvider === 'openrouter') {
+    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${s.openrouterKey}`,
+        'Content-Type': 'application/json',
+        'X-Title': 'DiniSite Builder',
+      },
+      body: JSON.stringify({
+        model: s.openrouterModel,
+        max_tokens: maxTokens,
+        messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      }),
+    });
+    if (!r.ok) throw new Error(`OpenRouter error ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    const j = await r.json();
+    return j.choices?.[0]?.message?.content ?? '';
+  }
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'x-api-key': s.claudeKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: s.claudeModel,
+      max_tokens: maxTokens,
+      system,
+      messages: [{ role: 'user', content: user }],
+    }),
+  });
+  if (!r.ok) throw new Error(`Claude error ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const j = await r.json();
+  return (j.content || []).map((b: any) => b.text || '').join('');
+}
+
+function extractJson(text: string): any {
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const raw = (fence ? fence[1] : text).trim();
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start < 0 || end < 0) throw new Error('The AI did not return JSON. Try again.');
+  return JSON.parse(raw.slice(start, end + 1));
+}
+
+export async function testAI(s: Settings): Promise<string> {
+  const out = await callAI(s, 'Reply with one short word.', 'Say hello.', 30);
+  return out.trim().slice(0, 60);
+}
+
+const COPY_SHAPE = `{
+ "heroTitle": string (max 9 words, punchy), "heroSub": string (max 28 words), "cta": string (2-3 words), "ctaSecondary": string (2-3 words),
+ "marquee": string[4] (single words),
+ "features": [{"icon": one of star|bolt|shield|heart|globe|chat|chart|clock|layers|sparkles|phone|mail|pin|check|users, "title": string, "text": string (max 18 words)}] x4,
+ "aboutTitle": string, "aboutText": string (max 50 words), "aboutPoints": string[3],
+ "stats": [{"value": string, "label": string}] x4,
+ "plans": [{"name": string, "price": string, "text": string, "features": "line1\\nline2\\nline3", "highlight": boolean}] x3,
+ "testimonials": [{"quote": string, "name": string, "role": string}] x3,
+ "faq": [{"q": string, "a": string}] x3,
+ "ctaTitle": string, "ctaText": string
+}`;
+
+export async function aiCopy(
+  s: Settings,
+  info: { name: string; type: string; description: string; audience?: string; tone?: string; language?: string; location?: string },
+): Promise<Copy> {
+  const system =
+    'You are an expert conversion copywriter for small business websites. Write honest, specific, human copy. No hype words like "revolutionary". Never invent awards, statistics or real customer names: use clearly generic placeholders for testimonials and stats. Reply with ONLY valid JSON.';
+  const user = `Business: ${info.name}
+Type: ${info.type}
+What they do: ${info.description || 'n/a'}
+Location: ${info.location || 'n/a'}
+Audience: ${info.audience || 'general'}
+Tone: ${info.tone || 'friendly and professional'}
+Language: ${info.language || 'English'}
+
+Return JSON exactly in this shape:
+${COPY_SHAPE}`;
+  const out = await callAI(s, system, user, 3500);
+  const j = extractJson(out);
+  return j as Copy;
+}
+
+/** Rewrite every text field of one section; returns new props. */
+export async function aiRewriteSection(s: Settings, sec: Section, instruction: string, siteName: string): Promise<Record<string, any>> {
+  const paths = textPaths(sec);
+  if (!paths.length) throw new Error('This section has no text to rewrite.');
+  const map: Record<string, string> = {};
+  paths.forEach((p) => (map[p.path] = p.value));
+  const system =
+    'You edit website copy. You receive a JSON object mapping field paths to text. Return ONLY a JSON object with the SAME keys and rewritten text values, following the instruction. Keep meaning and facts; do not invent claims. Keep similar length unless asked.';
+  const user = `Website: ${siteName}\nInstruction: ${instruction}\n\n${JSON.stringify(map, null, 1)}`;
+  const out = await callAI(s, system, user, 3000);
+  const j = extractJson(out);
+  const next = JSON.parse(JSON.stringify(sec.props));
+  for (const p of paths) {
+    if (typeof j[p.path] === 'string' && j[p.path].trim()) setPath(next, p.path, j[p.path].trim());
+  }
+  return next;
+}

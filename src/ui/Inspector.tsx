@@ -1,0 +1,152 @@
+import { useState } from 'react';
+import { aiConfigured, aiRewriteSection } from '../lib/ai';
+import { COMMON_FIELDS, getBlock } from '../lib/blocks';
+import { useStore } from '../lib/store';
+import type { FieldDef, Section } from '../types';
+import { Field, ImagePicker, Modal } from './common';
+
+function FieldInput({ f, value, onChange }: { f: FieldDef; value: any; onChange: (v: any) => void }) {
+  switch (f.type) {
+    case 'textarea':
+      return <textarea rows={3} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />;
+    case 'select':
+      return (
+        <select value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+          {f.options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      );
+    case 'toggle':
+      return (
+        <label className="switch">
+          <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />
+          <i /> <span>{value ? 'On' : 'Off'}</span>
+        </label>
+      );
+    case 'image':
+      return <ImagePicker value={value || ''} onChange={onChange} />;
+    case 'list':
+      return <ListEditor f={f} value={value || []} onChange={onChange} />;
+    default:
+      return <input type="text" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />;
+  }
+}
+
+function ListEditor({ f, value, onChange }: { f: FieldDef; value: any[]; onChange: (v: any[]) => void }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const move = (i: number, d: number) => {
+    const n = [...value];
+    const j = i + d;
+    if (j < 0 || j >= n.length) return;
+    [n[i], n[j]] = [n[j], n[i]];
+    onChange(n);
+    setOpen(j);
+  };
+  return (
+    <div className="list">
+      {value.map((it, i) => (
+        <div key={i} className={'li' + (open === i ? ' open' : '')}>
+          <div className="li-h" onClick={() => setOpen(open === i ? null : i)}>
+            <span className="li-t">{String(it[f.itemLabel || 'title'] || it.text || `Item ${i + 1}`).slice(0, 36)}</span>
+            <span className="li-a" onClick={(e) => e.stopPropagation()}>
+              <button title="Up" onClick={() => move(i, -1)}>↑</button>
+              <button title="Down" onClick={() => move(i, 1)}>↓</button>
+              <button title="Delete" onClick={() => { onChange(value.filter((_, k) => k !== i)); setOpen(null); }}>✕</button>
+            </span>
+          </div>
+          {open === i && (
+            <div className="li-b">
+              {f.itemFields!.map((sf) => (
+                <Field key={sf.key} label={sf.label}>
+                  <FieldInput f={sf} value={it[sf.key]} onChange={(v) => onChange(value.map((x, k) => (k === i ? { ...x, [sf.key]: v } : x)))} />
+                </Field>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+      <button className="btn sm ghost full" onClick={() => { onChange([...value, { ...f.newItem }]); setOpen(value.length); }}>＋ Add {f.label.toLowerCase().replace(/s$/, '')}</button>
+    </div>
+  );
+}
+
+export function Inspector({ section }: { section: Section }) {
+  const setProp = useStore((s) => s.setProp);
+  const move = useStore((s) => s.moveSection);
+  const dup = useStore((s) => s.duplicateSection);
+  const del = useStore((s) => s.removeSection);
+  const settings = useStore((s) => s.settings);
+  const [showAi, setShowAi] = useState(false);
+  const def = getBlock(section.type);
+  const [adv, setAdv] = useState(false);
+
+  return (
+    <div className="insp">
+      <div className="insp-h">
+        <div>
+          <b>{def.icon} {def.label}</b>
+          <small>{def.desc}</small>
+        </div>
+        <div className="row-btns">
+          <button title="Move up" onClick={() => move(section.id, -1)}>↑</button>
+          <button title="Move down" onClick={() => move(section.id, 1)}>↓</button>
+          <button title="Duplicate" onClick={() => dup(section.id)}>⧉</button>
+          <button title="Delete" className="danger" onClick={() => del(section.id)}>🗑</button>
+        </div>
+      </div>
+      <div className="insp-actions">
+        <button className="btn sm" onClick={() => setShowAi(true)}>✨ Rewrite with AI</button>
+        <label className="switch small">
+          <input type="checkbox" checked={!section.props.hidden} onChange={(e) => setProp(section.id, 'hidden', !e.target.checked)} />
+          <i /> <span>Visible</span>
+        </label>
+      </div>
+      <p className="tip">Tip: click any text in the preview to edit it directly.</p>
+      {def.fields.map((f) => (
+        <Field key={f.key} label={f.label} hint={f.hint}>
+          <FieldInput f={f} value={section.props[f.key]} onChange={(v) => setProp(section.id, f.key, v)} />
+        </Field>
+      ))}
+      <button className="adv" onClick={() => setAdv(!adv)}>{adv ? '▾' : '▸'} Advanced</button>
+      {adv && COMMON_FIELDS.map((f) => (
+        <Field key={f.key} label={f.label}>
+          <FieldInput f={f} value={section.props[f.key]} onChange={(v) => setProp(section.id, f.key, v)} />
+        </Field>
+      ))}
+      {showAi && <AiRewrite section={section} onClose={() => setShowAi(false)} configured={aiConfigured(settings)} />}
+    </div>
+  );
+}
+
+const PRESETS = ['Make it shorter and punchier', 'Make it friendlier and warmer', 'Make it more professional', 'Fix grammar and improve clarity', 'Translate to Sinhala', 'Translate to Tamil'];
+
+export function AiRewrite({ section, onClose, configured }: { section: Section; onClose: () => void; configured: boolean }) {
+  const settings = useStore((s) => s.settings);
+  const site = useStore((s) => s.site)!;
+  const replace = useStore((s) => s.replaceProps);
+  const notify = useStore((s) => s.notify);
+  const [inst, setInst] = useState(PRESETS[0]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const go = async () => {
+    setBusy(true); setErr('');
+    try {
+      const next = await aiRewriteSection(settings, section, inst, site.name);
+      replace(section.id, next);
+      notify('Section rewritten. Undo with Ctrl+Z if you do not like it.');
+      onClose();
+    } catch (e: any) {
+      setErr(e.message || String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal title="✨ Rewrite with AI" onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn primary" onClick={go} disabled={busy || !configured}>{busy ? 'Writing…' : 'Rewrite'}</button></>}>
+      {!configured && <p className="warnbox">Add your OpenRouter or Claude API key in <b>Settings</b> first.</p>}
+      <p className="muted">Using <b>{settings.aiProvider === 'openrouter' ? 'OpenRouter' : 'Claude'}</b>. All text in this section will be rewritten.</p>
+      <div className="chips">{PRESETS.map((p) => <button key={p} className={'chip' + (inst === p ? ' on' : '')} onClick={() => setInst(p)}>{p}</button>)}</div>
+      <Field label="Or tell the AI what you want"><textarea rows={3} value={inst} onChange={(e) => setInst(e.target.value)} /></Field>
+      {err && <p className="errbox">{err}</p>}
+    </Modal>
+  );
+}
