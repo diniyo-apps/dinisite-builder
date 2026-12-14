@@ -5,6 +5,7 @@ import { useStore } from '../lib/store';
 import { download } from '../lib/util';
 import type { Site } from '../types';
 import { SettingsModal } from './SettingsModal';
+import { TemplatesModal } from './Templates';
 
 export function Dashboard() {
   const sites = useStore((s) => s.sites);
@@ -18,6 +19,7 @@ export function Dashboard() {
   const notify = useStore((s) => s.notify);
   const [q, setQ] = useState('');
   const [showSettings, setShowSettings] = useState(false);
+  const [showTpl, setShowTpl] = useState(false);
   const [tab, setTab] = useState<'all' | 'templates'>('all');
   const file = useRef<HTMLInputElement>(null);
 
@@ -51,6 +53,7 @@ export function Dashboard() {
           {supabaseReady(settings) && <button className="btn ghost" onClick={pull}>☁ Pull from Supabase</button>}
           <button className="btn ghost" onClick={() => file.current?.click()}>⇪ Import</button>
           <input ref={file} type="file" accept=".json,.dinisite" hidden onChange={(e) => { onImport(e.target.files?.[0]); e.target.value = ''; }} />
+          <button className="btn ghost" onClick={() => setShowTpl(true)}>🎨 Templates</button>
           <button className="btn ghost" onClick={() => setShowSettings(true)}>⚙ Settings</button>
           <button className="btn primary" onClick={() => setView('wizard')}>＋ New website</button>
         </div>
@@ -59,7 +62,8 @@ export function Dashboard() {
       <section className="hero-dash">
         <h1>Build stunning websites, <em>fast.</em></h1>
         <p>Guided wizard, drag-and-drop editor, built-in colour, font, SEO and accessibility tools. Export clean HTML or publish in one click.</p>
-        <button className="btn primary big" onClick={() => setView('wizard')}>🚀 Start the wizard</button>
+        <button className="btn primary big" onClick={() => setView('wizard')}>🚀 Start the wizard</button>{' '}
+        <button className="btn big" onClick={() => setShowTpl(true)}>🎨 Browse templates</button>
       </section>
 
       <section className="projects">
@@ -107,6 +111,7 @@ export function Dashboard() {
       </section>
 
       <footer className="dash-f">DiniSite Builder · by Diniyo Apps · your projects stay in this browser unless you turn on Supabase.</footer>
+      {showTpl && <TemplatesModal onClose={() => setShowTpl(false)} />}
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </div>
   );

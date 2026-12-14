@@ -12,10 +12,11 @@ export function variants(t: Tokens): { light: Palette; dark: Palette } {
 }
 
 function vars(p: Palette, dark: boolean): string {
-  const primaryText = ensureContrast(p.primary, p.bg, 4.5);
+  const primaryText = ensureContrast(p.primary, p.bg, 5.2);
+  const invText = ensureContrast(p.primary, onColor(p.primary), 4.6);
   return [
     `--primary:${p.primary}`, `--accent:${p.accent}`, `--bg:${p.bg}`, `--surface:${p.surface}`, `--text:${p.text}`, `--muted:${p.muted}`,
-    `--on-primary:${onColor(p.primary)}`, `--on-accent:${onColor(p.accent)}`, `--primary-text:${primaryText}`,
+    `--on-primary:${onColor(p.primary)}`, `--inv-text:${invText}`, `--on-accent:${onColor(p.accent)}`, `--primary-text:${primaryText}`,
     `--line:color-mix(in srgb,${p.text} 13%,transparent)`,
     `--shadow:${dark ? '0 24px 60px -24px rgba(0,0,0,.7)' : '0 24px 60px -28px rgba(15,23,42,.35)'}`,
     `color-scheme:${dark ? 'dark' : 'light'}`,
@@ -47,7 +48,7 @@ a{color:inherit}
 .tone-soft{background:color-mix(in srgb,var(--text) 4%,var(--bg))}
 .tone-brand{background:linear-gradient(135deg,var(--primary),color-mix(in srgb,var(--primary) 52%,var(--accent)));color:var(--on-primary);--line:color-mix(in srgb,var(--on-primary) 25%,transparent)}
 .tone-brand .eyebrow,.tone-brand .lead,.tone-brand .muted{color:inherit;opacity:.88}
-.tone-brand .btn-primary{background:var(--on-primary);color:var(--primary-text)}
+.tone-brand .btn-primary{background:var(--on-primary);color:var(--inv-text)}
 .tone-brand .btn-ghost{border-color:currentColor}
 .tone-dark{background:#0d1117;color:#f5f7fa;--text:#f5f7fa;--muted:#aab4c3;--surface:#171c26;--bg:#0d1117;--line:rgba(255,255,255,.14);--primary-text:${darkBand}}
 .eyebrow{display:block;font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--primary-text);margin-bottom:.9rem}
@@ -158,7 +159,7 @@ a{color:inherit}
 .plan .btn{width:100%}
 .plan.hl{background:linear-gradient(160deg,var(--primary),color-mix(in srgb,var(--primary) 55%,var(--accent)));color:var(--on-primary);border-color:transparent;box-shadow:var(--shadow)}
 .plan.hl .sub,.plan.hl li svg{color:inherit;opacity:.9}
-.plan.hl .btn-primary{background:var(--on-primary);color:var(--primary-text)}
+.plan.hl .btn-primary{background:var(--on-primary);color:var(--inv-text)}
 @media (min-width:900px){.plan.hl{transform:translateY(-8px)}}
 
 /* testimonials */
@@ -255,6 +256,17 @@ html.edit [data-img]::after{content:"Change image";position:absolute;left:50%;to
 html.edit [data-img]:hover::after{opacity:1}
 html.edit .media{position:relative}
 html.edit .ph::after{content:"＋ Add image";font:600 14px system-ui;color:#fff;background:rgba(0,0,0,.32);padding:.4rem .9rem;border-radius:999px}
+html.edit .ghost-wrap{padding:2rem 0 3rem;background:transparent}
+html.edit .ghost-hint{margin:0 0 1rem;color:var(--muted);font-size:1rem;text-align:center}
+html.edit .ghost{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"n b i" "n s i";gap:.1rem 1rem;align-items:center;width:100%;margin:0 0 .8rem;padding:1.1rem 1.3rem;border:2px dashed color-mix(in srgb,var(--text) 28%,transparent);border-radius:var(--radius);cursor:pointer;color:var(--text);background:color-mix(in srgb,var(--text) 3%,transparent);transition:border-color .2s,background .2s,transform .2s}
+html.edit .ghost:hover{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,transparent);transform:translateY(-2px)}
+html.edit .ghost.next{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 7%,transparent)}
+html.edit .ghost .g-n{grid-area:n;width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:var(--on-primary);font:700 .95rem system-ui}
+html.edit .ghost b{grid-area:b;font:700 1.1rem system-ui}
+html.edit .ghost small{grid-area:s;color:var(--muted);font:500 .85rem system-ui}
+html.edit .ghost i{grid-area:i;font:700 .85rem system-ui;font-style:normal;color:var(--primary-text)}
+html.edit .ghost.g-hero,html.edit .ghost.g-proof{padding-block:2rem}
+html.edit .ghost.g-nav,html.edit .ghost.g-footer{padding-block:.8rem}
 #ds-tb{position:absolute;z-index:99999;display:flex;gap:2px;background:#111827;border-radius:10px;padding:3px;box-shadow:0 10px 28px rgba(0,0,0,.4);font:600 12px system-ui}
 #ds-tb span{color:#a5b4fc;padding:0 8px;display:grid;place-items:center;text-transform:capitalize}
 #ds-tb button{all:unset;cursor:pointer;color:#fff;width:30px;height:28px;display:grid;place-items:center;border-radius:7px;font-size:14px}

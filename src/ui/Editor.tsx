@@ -4,7 +4,8 @@ import { CSS } from '@dnd-kit/utilities';
 import { useEffect, useMemo, useState } from 'react';
 import { aiConfigured } from '../lib/ai';
 import { BLOCKS, getBlock } from '../lib/blocks';
-import { pageFile, renderDocument } from '../lib/render';
+import { BONUS, DESIGN_TIPS, GUIDE, guideProgress, stepDone } from '../lib/guide';
+import { pageFile, previewBundle } from '../lib/render';
 import { supabaseReady } from '../lib/storage';
 import { useStore } from '../lib/store';
 import type { Section } from '../types';
@@ -55,7 +56,7 @@ export function Editor() {
   }, [undo, redo, selectedId]);
 
   const openTab = () => {
-    const html = renderDocument(site, page, (p) => '#' + pageFile(p));
+    const html = previewBundle(site, pageFile(page));
     const blob = new Blob([html], { type: 'text/html' });
     window.open(URL.createObjectURL(blob), '_blank');
   };
@@ -65,7 +66,7 @@ export function Editor() {
   return (
     <div className="editor">
       <header className="ed-top">
-        <button className="btn ghost sm" onClick={closeSite} title="Back to projects">← Projects</button>
+        <button className="btn ghost sm" onClick={closeSite} title="Back to projects" aria-label="Back to projects">←<span className="hide-s"> Projects</span></button>
         <input className="site-name" value={site.name} onChange={(e) => useStore.getState().setSiteMeta({ name: e.target.value })} aria-label="Project name" />
         <span className="save">{saving ? '☁ Syncing…' : '✓ Saved'}</span>
         <div className="spacer" />
@@ -77,7 +78,7 @@ export function Editor() {
         <button className="btn ghost sm" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">↶</button>
         <button className="btn ghost sm" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)">↷</button>
         <button className="btn ghost sm hide-s" onClick={openTab}>↗ Preview</button>
-        <button className="btn ghost sm" onClick={() => setModal('tools')}>🧰 Tools</button>
+        <button className="btn ghost sm" onClick={() => setModal('tools')} title="Tools" aria-label="Tools">🧰<span className="hide-s"> Tools</span></button>
         <button className="btn primary sm" onClick={() => setModal('publish')}>🚀 Export</button>
       </header>
 
@@ -154,6 +155,8 @@ function SectionsPanel({ onEdit }: { onEdit: () => void }) {
   const select = useStore((s) => s.select);
   const reorder = useStore((s) => s.reorder);
   const add = useStore((s) => s.addSection);
+  const site = useStore((s) => s.site)!;
+  const setMeta = useStore((s) => s.setSiteMeta);
   const [adding, setAdding] = useState(false);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const ids = useMemo(() => page.sections.map((s) => s.id), [page.sections]);
@@ -161,6 +164,7 @@ function SectionsPanel({ onEdit }: { onEdit: () => void }) {
 
   return (
     <div className="panel-body">
+      {site.guide && <Coach onAdd={(t) => { add(t); onEdit(); }} onHide={() => setMeta({ guide: false })} />}
       <div className="panel-h">
         <h3>{page.name} sections</h3>
         <button className="btn sm primary" onClick={() => setAdding(!adding)}>{adding ? '✕ Close' : '＋ Add'}</button>
@@ -264,5 +268,38 @@ function SitePanel({ openSettings }: { openSettings: () => void }) {
       {!sbOk && <p className="muted small">To use Supabase, add your project URL and key in Settings → Database.</p>}
       <button className="btn sm ghost" onClick={openSettings}>⚙ Open settings</button>
     </div>
+  );
+}
+
+function Coach({ onAdd, onHide }: { onAdd: (t: any) => void; onHide: () => void }) {
+  const page = useStore((s) => s.curPage())!;
+  const done = guideProgress(page);
+  const next = GUIDE.find((g) => !stepDone(page, g));
+  const [tip] = useState(() => DESIGN_TIPS[Math.floor(Math.random() * DESIGN_TIPS.length)]);
+  return (
+    <section className="coach" aria-label="Build coach">
+      <div className="coach-h"><b>🧭 Build coach</b><span>{done}/{GUIDE.length}</span></div>
+      <div className="coach-bar" role="progressbar" aria-valuemin={0} aria-valuemax={GUIDE.length} aria-valuenow={done}><i style={{ width: (done / GUIDE.length) * 100 + '%' }} /></div>
+      <ol className="coach-list">
+        {GUIDE.map((g) => {
+          const ok = stepDone(page, g);
+          return (
+            <li key={g.id} className={ok ? 'ok' : g === next ? 'next' : ''}>
+              <span className="tick">{ok ? '✓' : GUIDE.indexOf(g) + 1}</span>
+              <div><b>{g.label}</b>{!ok && <small>{g.why} {g.tip}</small>}</div>
+              {!ok && <button className="btn sm" onClick={() => onAdd(g.add)}>＋ Add</button>}
+            </li>
+          );
+        })}
+      </ol>
+      {!next && (
+        <div className="coach-more">
+          <b>🎉 The basics are done. Level up:</b>
+          <div>{BONUS.map((b) => <button key={b.add} className="btn sm ghost" title={b.tip} onClick={() => onAdd(b.add)}>＋ {b.label}</button>)}</div>
+        </div>
+      )}
+      <p className="coach-tip">💡 {tip}</p>
+      <button className="btn sm ghost" onClick={onHide}>Hide coach</button>
+    </section>
   );
 }

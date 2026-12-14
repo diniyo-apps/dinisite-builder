@@ -56,7 +56,7 @@ interface Store {
   setTokens(p: Partial<Tokens>): void;
   applyPalette(p: Partial<Tokens>): void;
   setBrand(p: Partial<Brand>): void;
-  setSiteMeta(p: Partial<Pick<Site, 'name' | 'lang' | 'siteUrl' | 'storage'>>): void;
+  setSiteMeta(p: Partial<Pick<Site, 'name' | 'lang' | 'siteUrl' | 'storage' | 'guide'>>): void;
   addPage(name: string): void;
   removePage(id: string): void;
   updatePage(id: string, p: Partial<Page>): void;
@@ -228,6 +228,21 @@ export const useStore = create<Store>((set, get) => {
         if (!anchor || idx === 0) {
           const f = list.findIndex((s) => s.type === 'footer');
           idx = type === 'nav' ? 0 : f >= 0 && type !== 'footer' ? f : list.length;
+        }
+        // while the build coach is on, place blocks in the recommended page order
+        if (site.guide && afterId === undefined) {
+          const RANK: Record<string, number> = { nav: 0, hero: 1, marquee: 1.5, features: 2, bento: 2, about: 3, stats: 3.5, testimonials: 4, pricing: 4.2, gallery: 4.4, faq: 4.6, cta: 4.8, contact: 5, footer: 6 };
+          const r = RANK[type] ?? 4;
+          const at = list.findIndex((x) => (RANK[x.type] ?? 4) > r);
+          idx = at < 0 ? list.length : at;
+        }
+        // navigation always first, footer always last, everything else stays between them
+        if (type === 'nav') idx = 0;
+        else if (type === 'footer') idx = list.length;
+        else {
+          const f = list.findIndex((s) => s.type === 'footer');
+          if (f >= 0) idx = Math.min(idx, f);
+          if (list[0]?.type === 'nav') idx = Math.max(idx, 1);
         }
         list.splice(idx, 0, made as any);
       });

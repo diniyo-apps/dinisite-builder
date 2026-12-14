@@ -55,6 +55,8 @@ export interface Site {
   tokens: Tokens;
   pages: Page[];
   isTemplate?: boolean;
+  templateId?: string;
+  guide?: boolean;
   storage: 'local' | 'supabase';
   createdAt: number;
   updatedAt: number;

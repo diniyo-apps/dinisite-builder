@@ -6,7 +6,7 @@ import { uid } from './util';
 
 export type FileMap = Record<string, string | Uint8Array>;
 
-const EXT: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/avif': 'avif' };
+const EXT: Record<string, string> = { 'image/svg+xml': 'svg', 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/avif': 'avif' };
 
 function b64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
@@ -23,7 +23,7 @@ export function buildFiles(site: Site): FileMap {
 
   const extract = (html: string): string =>
     html.replace(re, (full, mime: string, b64: string) => {
-      if (mime === 'image/svg+xml') return full;
+      if (mime === 'image/svg+xml' && b64.length < 2500) return full;
       let path = imageMap.get(full);
       if (!path) {
         path = `images/img-${imageMap.size + 1}.${EXT[mime] || 'img'}`;
@@ -54,9 +54,11 @@ export function buildFiles(site: Site): FileMap {
       ...(foot ? [foot] : []),
     ],
   };
-  files['404.html'] = extract(renderDocument(site, notFound, pageFile)).replace('<title>', '<meta name="robots" content="noindex"><title>');
-
   const base = site.siteUrl.replace(/\/+$/, '');
+  files['404.html'] = extract(renderDocument(site, notFound, pageFile))
+    .replace(/href="#(?!main")/g, 'href="index.html#')
+    .replace('<title>', (base ? `<base href="${base}/">` : '') + '<meta name="robots" content="noindex"><title>');
+
   files['robots.txt'] = `User-agent: *\nAllow: /\n${base ? `Sitemap: ${base}/sitemap.xml\n` : ''}`;
   if (base) {
     const today = new Date().toISOString().slice(0, 10);
@@ -65,7 +67,27 @@ export function buildFiles(site: Site): FileMap {
       .join('\n')}\n</urlset>\n`;
   }
   files['.nojekyll'] = '';
-  files['README.txt'] = `${site.brand.name || site.name}\nBuilt with DiniSite Builder.\n\nThis folder is a complete static website: plain HTML + CSS, no build step.\nUpload it to any host: GitHub Pages, Netlify, Vercel, Cloudflare Pages or any web hosting.\nOpen index.html in a browser to preview locally.\n`;
+  files['.htaccess'] = `# Apache / shared hosting (cPanel, Hostinger, GoDaddy...). Safe to delete on other hosts.
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml application/json
+</IfModule>
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 10 minutes"
+  ExpiresByType text/css "access plus 1 week"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+</IfModule>
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+</IfModule>
+`;
+  files['README.txt'] = `${site.brand.name || site.name}\nBuilt with DiniSite Builder.\n\nThis folder is a complete static website: plain HTML + CSS, no build step.\nUpload it to any host: GitHub Pages, Netlify, Vercel, Cloudflare Pages or any web hosting.\nOpen index.html in a browser to preview locally.\n\nHOSTING OPTIONS\n- Shared hosting / cPanel / FTP: upload everything in this folder to public_html (.htaccess is included).\n- Oracle free VM or any Linux server: sudo ./add-site.sh yourdomain.com this-file.zip  (script is in the DiniSite hosting kit).\n- Netlify, Cloudflare Pages, GitHub Pages, Vercel: upload or drag this folder.\n`;
   return files;
 }
 

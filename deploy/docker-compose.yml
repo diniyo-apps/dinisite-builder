@@ -1,0 +1,7 @@
+services:
+  dinisite:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    ports: ["80:80"]
+    restart: unless-stopped

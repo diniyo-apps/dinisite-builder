@@ -71,6 +71,11 @@ export function PublishModal({ onClose, openSettings }: { onClose: () => void; o
             <button className="btn primary" onClick={() => run(publishVercel)} disabled={busy}>Deploy to Vercel</button>
           ) : <button className="btn" onClick={openSettings}>Add token in Settings</button>}
         </section>
+        <section className="pub">
+          <h3>🌐 Any web host</h3>
+          <p className="muted">Shared hosting (cPanel/FTP): upload the ZIP contents to <code>public_html</code>. Oracle free VM or any Linux server: use the hosting kit, then run:</p>
+          <p><code>sudo ./add-site.sh yourdomain.com {slug}.zip</code> <CopyBtn text={`sudo ./add-site.sh yourdomain.com ${slug}.zip`} /></p>
+        </section>
       </div>
 
       {log && <p className="logbox">{log}</p>}

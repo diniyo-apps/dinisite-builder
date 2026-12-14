@@ -78,7 +78,7 @@ export function buildSections(types: BlockType[], copy: Copy, brand: Brand, vari
       case 'marquee': return newSection('marquee', { items: copy.marquee.map((text) => ({ text })) });
       case 'features': return newSection('features', { variant: variant.featuresVariant || 'cards', items: copy.features.slice(0, 4) });
       case 'bento': return newSection('bento', {
-        items: copy.features.slice(0, 5).map((f, i) => ({ size: ['big', 'normal', 'normal', 'wide', 'normal'][i] || 'normal', icon: f.icon, title: f.title, text: f.text, image: '' })),
+        items: copy.features.slice(0, 4).map((f, i) => ({ size: ['big', 'normal', 'normal', 'wide'][i] || 'normal', icon: f.icon, title: f.title, text: f.text, image: '' })),
       });
       case 'about': return newSection('about', { title: copy.aboutTitle, text: copy.aboutText, points: copy.aboutPoints.map((text) => ({ text })) });
       case 'stats': return newSection('stats', { items: copy.stats });

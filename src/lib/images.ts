@@ -63,7 +63,7 @@ export async function optimizeFile(f: File, maxW = 1600, quality = 0.82): Promis
   return optimizeDataUrl(src, maxW, quality, f.size);
 }
 
-export const isDataImage = (s: unknown): s is string => typeof s === 'string' && s.startsWith('data:image/');
+export const isDataImage = (s: unknown): s is string => typeof s === 'string' && s.startsWith('data:image/') && !s.startsWith('data:image/svg');
 export const dataBytes = dataUrlBytes;
 
 export function walkImages(obj: any, fn: (value: string, set: (v: string) => void) => void) {

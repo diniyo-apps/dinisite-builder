@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { PREVIEW_SHELL, fullCss, renderBody } from '../lib/render';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PREVIEW_SHELL, fullCss, pageFile, previewBundle, renderBody } from '../lib/render';
 import { fontsHref } from '../lib/fonts';
 import { useStore } from '../lib/store';
 import { optimizeFile } from '../lib/images';
+import { ghostHtml } from '../lib/guide';
+import type { BlockType } from '../types';
 
-const WIDTH = { desktop: '100%', tablet: '820px', mobile: '390px' } as const;
+const VW = { desktop: 1280, tablet: 820, mobile: 390 } as const;
+const BORDER = { desktop: 0, tablet: 7, mobile: 9 } as const;
 
 export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) {
   const site = useStore((s) => s.site)!;
@@ -13,12 +16,31 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
   const device = useStore((s) => s.device);
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
+  const [live, setLive] = useState(false);
   const pickRef = useRef<{ sid: string; path: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 800, h: 600, phone: false });
+
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      const px = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      const py = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      setBox({ w: Math.max(200, el.clientWidth - px), h: Math.max(200, el.clientHeight - py), phone: window.matchMedia('(max-width:900px)').matches });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const post = useCallback((m: any) => frame.current?.contentWindow?.postMessage({ src: 'dinisite-parent', ...m }, '*'), []);
 
   const page = site.pages.find((p) => p.id === pageId) || site.pages[0];
+  const liveDoc = useMemo(() => (live ? previewBundle(site, pageFile(page)) : ''), [live, site, page.id]);
 
   // push content to iframe
   useEffect(() => {
@@ -26,7 +48,7 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
     const t = site.tokens;
     post({
       type: 'render',
-      html: renderBody(site, page, true),
+      html: renderBody(site, page, true) + ghostHtml(site, page),
       css: fullCss(site, true),
       fonts: fontsHref(t.headingFont, t.bodyFont),
       theme: t.mode === 'auto' ? 'light' : t.mode,
@@ -46,6 +68,7 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
       const st = useStore.getState();
       if (m.type === 'ready') setReady(true);
       else if (m.type === 'select') st.select(m.sid);
+      else if (m.type === 'addBlock') st.addSection(m.block as BlockType);
       else if (m.type === 'edit') {
         const sec = st.curPage()?.sections.find((s) => s.id === m.sid);
         if (!sec) return;
@@ -77,12 +100,30 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
     }
   };
 
+  const real = box.phone;
+  const bd = real ? 0 : BORDER[device];
+  const vw = real ? box.w : VW[device];
+  const scale = real ? 1 : Math.min(1, (box.w - 2 * bd) / vw);
+  const outerW = real ? box.w : Math.round(vw * scale + 2 * bd);
+  const innerH = Math.max(100, (box.h - 2 * bd) / scale);
+
+  const fr = { width: vw, height: innerH, transform: `scale(${scale})`, transformOrigin: '0 0' } as const;
   return (
-    <div className={'canvas ' + device}>
-      <div className="canvas-in" style={{ width: WIDTH[device] }}>
-        <iframe ref={frame} title="Site preview" srcDoc={PREVIEW_SHELL} sandbox="allow-scripts allow-same-origin" />
+    <>
+      <div className="live-bar">
+        <div className="seg sm" role="group" aria-label="Preview mode">
+          <button className={!live ? 'on' : ''} onClick={() => setLive(false)}>✏ Edit</button>
+          <button className={live ? 'on' : ''} onClick={() => setLive(true)}>▶ Live</button>
+        </div>
+        <small>{live ? 'Menus, buttons and links work like the real site.' : 'Click text to type. Click a section to edit.'}</small>
       </div>
-      <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
-    </div>
+      <div className={'canvas ' + (real ? 'real' : device)} ref={wrap}>
+        <div className="canvas-in" style={{ width: outerW, height: box.h }}>
+          <iframe ref={frame} title="Site preview" srcDoc={PREVIEW_SHELL} sandbox="allow-scripts allow-same-origin" style={{ ...fr, display: live ? 'none' : 'block' }} />
+          {live && <iframe title="Live preview" srcDoc={liveDoc} sandbox="allow-scripts allow-same-origin allow-popups allow-forms" style={fr} />}
+        </div>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
+      </div>
+    </>
   );
 }
