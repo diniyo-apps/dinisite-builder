@@ -163,8 +163,9 @@ export const BLOCKS: BlockDef[] = [
       { key: 'eyebrow', label: 'Small label', type: 'text' },
       { key: 'title', label: 'Title', type: 'text' },
       { key: 'text', label: 'Text', type: 'textarea' },
-      { key: 'mode', label: 'When someone sends the form', type: 'select', options: [{ value: 'mailto', label: 'Open their email app' }, { value: 'whatsapp', label: 'Open WhatsApp' }, { value: 'formspree', label: 'Send via Formspree' }] },
-      { key: 'target', label: 'Email / WhatsApp number / Formspree URL', type: 'text', hint: 'Leave empty to use the email or WhatsApp from Site settings.' },
+      { key: 'mode', label: 'When someone sends the form', type: 'select', options: [{ value: 'mailto', label: 'Open their email app' }, { value: 'whatsapp', label: 'Open WhatsApp' }, { value: 'formspree', label: 'Send via Formspree' }, { value: 'webhook', label: 'Send to a webhook (Zapier, Make, n8n)' }] },
+      { key: 'target', label: 'Email / WhatsApp number / Formspree or webhook URL', type: 'text', hint: 'Leave empty to use the email or WhatsApp from Site settings. A webhook URL must start with https://' },
+      { key: 'okText', label: 'Message after sending (webhook)', type: 'text' },
       { key: 'button', label: 'Button text', type: 'text' },
     ],
     defaults: () => ({ eyebrow: 'Contact', title: 'Let us talk', text: 'Send a message and we will get back to you soon.', mode: 'mailto', target: '', button: 'Send message', anchor: 'contact', tone: 'default' }),
@@ -178,6 +179,15 @@ export const BLOCKS: BlockDef[] = [
       { key: 'copyright', label: 'Copyright line', type: 'text' },
     ],
     defaults: () => ({ brand: 'Brand', text: 'Short line about your business.', links: [{ label: 'Home', href: '#top' }, { label: 'Contact', href: '#contact' }], copyright: '© ' + new Date().getFullYear() + ' Brand. All rights reserved.', anchor: '', tone: 'soft' }),
+  },
+  {
+    type: 'richtext', label: 'Text page', icon: '📄', desc: 'Long text, like a privacy policy',
+    fields: [
+      { key: 'title', label: 'Page heading', type: 'text' },
+      { key: 'updated', label: 'Small line under the heading', type: 'text' },
+      { key: 'body', label: 'Text', type: 'textarea', hint: 'Blank line = new paragraph. Start a line with ## for a heading, or - for a bullet.' },
+    ],
+    defaults: () => ({ title: 'Page heading', updated: '', body: '## A heading\nWrite your text here.\n\n- First point\n- Second point', anchor: '', tone: 'default' }),
   },
 ];
 

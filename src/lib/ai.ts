@@ -1,4 +1,4 @@
-import type { Copy, Section, Settings } from '../types';
+import type { BlockType, Copy, Section, Settings } from '../types';
 import { textPaths } from './blocks';
 import { setPath } from './util';
 
@@ -109,4 +109,62 @@ export async function aiRewriteSection(s: Settings, sec: Section, instruction: s
     if (typeof j[p.path] === 'string' && j[p.path].trim()) setPath(next, p.path, j[p.path].trim());
   }
   return next;
+}
+
+export interface StructureAdvice {
+  sections: BlockType[];
+  extraPages: ('about' | 'services' | 'contact')[];
+  hero: 'center' | 'split';
+  reasons: Record<string, string>;
+  summary: string;
+}
+
+const PICKABLE: BlockType[] = ['hero', 'marquee', 'features', 'bento', 'about', 'stats', 'pricing', 'gallery', 'testimonials', 'faq', 'cta', 'contact'];
+const ORDER: BlockType[] = ['hero', 'marquee', 'features', 'bento', 'about', 'stats', 'pricing', 'gallery', 'testimonials', 'faq', 'cta', 'contact'];
+
+/** Clean up whatever the AI said so the wizard can trust it. Exported for tests. */
+export function sanitizeStructure(j: any): StructureAdvice {
+  const raw: any[] = Array.isArray(j?.sections) ? j.sections : [];
+  const reasons: Record<string, string> = {};
+  const picked: BlockType[] = [];
+  for (const r of raw) {
+    const type = String(typeof r === 'string' ? r : r?.type || '').toLowerCase().trim() as BlockType;
+    if (!PICKABLE.includes(type) || picked.includes(type)) continue;
+    picked.push(type);
+    const why = typeof r === 'object' && r?.why ? String(r.why).slice(0, 140) : '';
+    if (why) reasons[type] = why;
+  }
+  if (!picked.includes('hero')) picked.unshift('hero');
+  if (picked.length < 3) throw new Error('The AI gave too few sections. Try again with more detail.');
+  const sections = ORDER.filter((t) => picked.includes(t)).slice(0, 10);
+  const extra = (Array.isArray(j?.extraPages) ? j.extraPages : [])
+    .map((x: any) => String(x).toLowerCase().trim())
+    .filter((x: string, i: number, a: string[]) => ['about', 'services', 'contact'].includes(x) && a.indexOf(x) === i) as StructureAdvice['extraPages'];
+  return {
+    sections,
+    extraPages: extra,
+    hero: j?.hero === 'split' ? 'split' : 'center',
+    reasons,
+    summary: typeof j?.summary === 'string' ? j.summary.slice(0, 220) : '',
+  };
+}
+
+export async function aiStructure(
+  s: Settings,
+  info: { name: string; type: string; description: string; goal?: string },
+): Promise<StructureAdvice> {
+  const system =
+    'You are a senior website strategist for small businesses. Plan the structure of a one-page website (plus optional extra pages). Choose only from the allowed section types, in a sensible order for conversion. Be practical: most sites need 5 to 8 sections. Return ONLY JSON.';
+  const user = `Business: ${info.name || 'n/a'}
+Type: ${info.type}
+What they do and who they serve: ${info.description || 'n/a'}
+Main goal of the site: ${info.goal || 'get enquiries'}
+
+Allowed section types: ${PICKABLE.join(', ')}
+Allowed extra pages: about, services, contact
+
+Return JSON exactly in this shape:
+{"summary": string (one sentence, max 25 words), "hero": "center" | "split", "sections": [{"type": one of the allowed section types, "why": string (max 14 words)}], "extraPages": string[]}`;
+  const out = await callAI(s, system, user, 900);
+  return sanitizeStructure(extractJson(out));
 }

@@ -1,6 +1,6 @@
 export type BlockType =
   | 'nav' | 'hero' | 'marquee' | 'features' | 'bento' | 'about' | 'stats'
-  | 'pricing' | 'testimonials' | 'gallery' | 'faq' | 'cta' | 'contact' | 'footer';
+  | 'pricing' | 'testimonials' | 'gallery' | 'faq' | 'cta' | 'contact' | 'footer' | 'richtext';
 
 export type StyleId = 'bento' | 'glass' | 'bold' | 'minimal' | 'editorial' | 'vibrant';
 
@@ -17,7 +17,11 @@ export interface Page {
   title: string;
   description: string;
   sections: Section[];
+  /** privacy/legal page: kept out of the main menu */
+  legal?: boolean;
 }
+
+export interface Legal { banner: boolean; ga4: string }
 
 export interface Tokens {
   primary: string;
@@ -56,6 +60,7 @@ export interface Site {
   pages: Page[];
   isTemplate?: boolean;
   templateId?: string;
+  legal?: Legal;
   guide?: boolean;
   storage: 'local' | 'supabase';
   createdAt: number;

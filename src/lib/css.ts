@@ -193,6 +193,10 @@ a{color:inherit}
 /* contact */
 .contact{display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(2rem,6vw,4.5rem);align-items:start}
 @media (max-width:860px){.contact{grid-template-columns:1fr}}
+.form-status{margin:.9rem 0 0;font-weight:600;min-height:1.4em}.form-status.err{color:#b42318}.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.legal{max-width:760px}.legal h1{font-size:clamp(2rem,5vw,3rem);margin:0 0 .5rem}.legal h2{font-size:1.35rem;margin:2rem 0 .5rem}.legal p,.legal li{line-height:1.75}.legal ul{padding-left:1.3rem}
+.cookie{position:fixed;left:50%;transform:translateX(-50%);bottom:1rem;z-index:60;width:min(94vw,720px);display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:1rem 1.2rem;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.cookie[hidden]{display:none}.cookie p{margin:0;flex:1 1 260px;font-size:.92rem;line-height:1.5}.cookie a{color:var(--primary-text);text-decoration:underline}.cookie-b{display:flex;gap:.5rem;flex-wrap:wrap}
 .cinfo{list-style:none;padding:0;margin:2rem 0 0;display:grid;gap:1rem}
 .cinfo li{display:flex;gap:.9rem;align-items:center}.cinfo .ico{margin:0;width:44px;height:44px}
 .cinfo a{text-decoration:none}.cinfo a:hover{text-decoration:underline}
@@ -294,6 +298,16 @@ d.querySelectorAll('form[data-mode]').forEach(function(f){
     var m=f.getAttribute('data-mode'),t=f.getAttribute('data-target')||'';
     if(m==='formspree')return;
     e.preventDefault();
+    if(m==='webhook'){
+      var st=f.querySelector('.form-status'),bt=f.querySelector('button[type=submit]');
+      var say=function(x,er){if(st){st.textContent=x;st.className='form-status'+(er?' err':'')}};
+      if(f.elements.namedItem('website')&&f.elements.namedItem('website').value){say(f.getAttribute('data-ok')||'Sent.');return}
+      if(!/^https:\/\//.test(t)){say('This form is not connected yet.',1);return}
+      var pr=new URLSearchParams();Array.prototype.forEach.call(f.elements,function(el){if(el.name&&el.name!=='website')pr.append(el.name,el.value)});
+      pr.append('_page',location.href);pr.append('_sent',new Date().toISOString());
+      var old=bt?bt.textContent:'';if(bt){bt.disabled=true;bt.textContent='Sending...'}say('');
+      fetch(t,{method:'POST',mode:'no-cors',body:pr}).then(function(){say(f.getAttribute('data-ok')||'Thank you! Your message was sent.');f.reset()}).catch(function(){say('Sorry, it could not be sent. Please email us instead.',1)}).then(function(){if(bt){bt.disabled=false;bt.textContent=old}});
+      return}
     var g=function(k){var el=f.elements.namedItem(k);return el?el.value:''};
     var body='Name: '+g('name')+'\nEmail: '+g('email')+'\n\n'+g('message');
     if(m==='whatsapp'){location.href='https://wa.me/'+t.replace(/[^0-9]/g,'')+'?text='+encodeURIComponent(body)}
@@ -307,3 +321,11 @@ els.forEach(function(el,i){el.style.transitionDelay=Math.min(i%6,5)*60+'ms';io.o
 })();`;
 
 export { contrast, hexToHsl };
+
+
+/** Cookie notice: remembers the choice and loads Google Analytics only after "Accept". */
+export const CONSENT_JS = String.raw`(function(){var b=document.getElementById('ds-cookie');if(!b||document.documentElement.classList.contains('edit'))return;var id=b.getAttribute('data-ga')||'';
+function load(){if(!/^G-[A-Z0-9]{4,14}$/.test(id)||window.__dsga)return;window.__dsga=1;var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',id,{anonymize_ip:true})}
+var v=null;try{v=localStorage.getItem('ds-consent')}catch(e){}
+if(v==='yes')load();if(!v)b.hidden=false;
+b.addEventListener('click',function(e){var t=e.target.closest('[data-consent]');if(!t)return;var c=t.getAttribute('data-consent');try{localStorage.setItem('ds-consent',c)}catch(x){}b.hidden=true;if(c==='yes')load()})})();`;

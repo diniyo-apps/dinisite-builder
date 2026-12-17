@@ -1,6 +1,6 @@
 import type { Page, Section, Site } from '../types';
 import { ICON_PATHS } from './blocks';
-import { SITE_JS, editCss, siteCss } from './css';
+import { CONSENT_JS, SITE_JS, editCss, siteCss } from './css';
 import { fontsHref } from './fonts';
 import { esc } from './util';
 
@@ -44,20 +44,31 @@ function head(c: Ctx, p: any, center = true, withLead = true): string {
 
 type Renderer = (sec: Section, c: Ctx) => string;
 
+// On pages other than home, a bare "#anchor" would point at nothing: send it to the home page.
+function anchorTo(c: Ctx, href: string): string {
+  const h = String(href || '');
+  if (c.edit || h.length < 2 || h[0] !== '#') return h;
+  const home = c.site.pages[0];
+  if (c.page === home || c.page.id === home.id) return h;
+  const id = h.slice(1);
+  if (c.page.sections.some((s) => String(s.props.anchor || '').replace(/[^\w-]/g, '') === id)) return h;
+  return c.pageHref(home) + h;
+}
+
 const R: Record<string, Renderer> = {
   nav(sec, c) {
     const p = sec.props, ed = makeEd(c);
     const home = c.site.pages[0];
     const links = p.linkMode === 'pages'
-      ? c.site.pages.map((pg) => ({ label: pg.name, href: c.pageHref(pg), fixed: true }))
+      ? c.site.pages.filter((pg) => !pg.legal).map((pg) => ({ label: pg.name, href: c.pageHref(pg), fixed: true }))
       : arr(p.links).map((l) => ({ ...l, fixed: false }));
     const logo = p.logo ? `<img src="${esc(p.logo)}" alt="">` : '';
     return `<div class="wrap nav-in">
 <a class="brand" href="${esc(c.pageHref(home))}">${logo}<span${ed('brand')}>${esc(p.brand)}</span></a>
-<nav class="links" aria-label="Main">${links.map((l, i) => `<a href="${safeUrl(l.href)}"${l.fixed ? '' : ed(`links.${i}.label`)}>${esc(l.label)}</a>`).join('')}</nav>
+<nav class="links" aria-label="Main">${links.map((l, i) => `<a href="${safeUrl(anchorTo(c, l.href))}"${l.fixed ? '' : ed(`links.${i}.label`)}>${esc(l.label)}</a>`).join('')}</nav>
 <div class="nav-actions">
 ${c.site.tokens.darkToggle ? `<button class="icon-btn" type="button" data-toggle-theme aria-label="Toggle dark mode"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>` : ''}
-${p.cta ? `<a class="btn btn-primary btn-sm nav-cta" href="${safeUrl(p.ctaHref)}"${ed('cta')}>${esc(p.cta)}</a>` : ''}
+${p.cta ? `<a class="btn btn-primary btn-sm nav-cta" href="${safeUrl(anchorTo(c, p.ctaHref))}"${ed('cta')}>${esc(p.cta)}</a>` : ''}
 <button class="icon-btn burger" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </div></div>`;
   },
@@ -149,27 +160,43 @@ ${p.sub ? `<p class="lead rv"${ed('sub')}>${esc(p.sub)}</p>` : ''}
     return `<div class="wrap cta rv"><h2${ed('title')}>${esc(p.title)}</h2>${p.text ? `<p class="lead"${ed('text')}>${esc(p.text)}</p>` : ''}${p.cta ? `<div class="actions"><a class="btn btn-primary" href="${safeUrl(p.ctaHref)}"${ed('cta')}>${esc(p.cta)}</a></div>` : ''}</div>`;
   },
 
+  richtext(sec) {
+    const p = sec.props;
+    let html = '', para: string[] = [], list: string[] = [];
+    const fp = () => { if (para.length) { html += `<p>${esc(para.join(' '))}</p>`; para = []; } };
+    const fl = () => { if (list.length) { html += `<ul>${list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`; list = []; } };
+    for (const raw of String(p.body || '').split('\n')) {
+      const l = raw.trim();
+      if (!l) { fp(); fl(); continue; }
+      if (l.startsWith('## ')) { fp(); fl(); html += `<h2>${esc(l.slice(3))}</h2>`; continue; }
+      if (l.startsWith('- ')) { fp(); list.push(l.slice(2)); continue; }
+      fl(); para.push(l);
+    }
+    fp(); fl();
+    return `<div class="wrap legal"><h1>${esc(p.title)}</h1>${p.updated ? `<p class="muted">${esc(p.updated)}</p>` : ''}${html}</div>`;
+  },
+
   contact(sec, c) {
     const p = sec.props, ed = makeEd(c), b = c.site.brand;
     const mode = p.mode || 'mailto';
-    const target = p.target || (mode === 'whatsapp' ? b.whatsapp : b.email) || '';
+    const target = p.target || (mode === 'whatsapp' ? b.whatsapp : mode === 'webhook' ? '' : b.email) || '';
     const info: string[] = [];
     if (b.email) info.push(`<li><span class="ico">${icon('mail')}</span><a href="mailto:${esc(b.email)}">${esc(b.email)}</a></li>`);
     if (b.phone) info.push(`<li><span class="ico">${icon('phone')}</span><a href="tel:${esc(b.phone.replace(/[^+\d]/g, ''))}">${esc(b.phone)}</a></li>`);
     if (b.address) info.push(`<li><span class="ico">${icon('pin')}</span><span>${esc(b.address)}</span></li>`);
     const formAttrs = mode === 'formspree' && !c.edit ? ` action="${safeUrl(target)}" method="POST"` : '';
     return `<div class="wrap contact"><div class="rv">${p.eyebrow ? `<span class="eyebrow"${ed('eyebrow')}>${esc(p.eyebrow)}</span>` : ''}<h2${ed('title')}>${esc(p.title)}</h2><p class="lead"${ed('text')}>${esc(p.text)}</p>${info.length ? `<ul class="cinfo">${info.join('')}</ul>` : ''}</div>
-<form class="card rv" data-mode="${esc(mode)}" data-target="${esc(target)}"${formAttrs}>
+<form class="card rv" data-mode="${esc(mode)}" data-target="${esc(target)}"${mode === 'webhook' ? ` data-ok="${esc(p.okText || 'Thank you! Your message was sent.')}"` : ''}${formAttrs}>
 <div class="row"><label for="${sec.id}-n">Your name</label><input id="${sec.id}-n" name="name" type="text" autocomplete="name" required></div>
 <div class="row"><label for="${sec.id}-e">Email</label><input id="${sec.id}-e" name="email" type="email" autocomplete="email" required></div>
 <div class="row"><label for="${sec.id}-m">Message</label><textarea id="${sec.id}-m" name="message" required></textarea></div>
-<button class="btn btn-primary" type="submit"${ed('button')}>${esc(p.button || 'Send')}</button>
+${mode === 'webhook' ? '<div class="hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>' : ''}<button class="btn btn-primary" type="submit"${ed('button')}>${esc(p.button || 'Send')}</button>${mode === 'webhook' ? '<p class="form-status" role="status" aria-live="polite"></p>' : ''}
 </form></div>`;
   },
 
   footer(sec, c) {
     const p = sec.props, ed = makeEd(c);
-    return `<div class="wrap"><div class="foot"><div><a class="brand" href="${esc(c.pageHref(c.site.pages[0]))}"><span${ed('brand')}>${esc(p.brand)}</span></a><p${ed('text')} style="margin-top:.8rem">${esc(p.text)}</p></div><nav aria-label="Footer">${arr(p.links).map((l, i) => `<a href="${safeUrl(l.href)}"${ed(`links.${i}.label`)}>${esc(l.label)}</a>`).join('')}</nav></div><div class="copy"${ed('copyright')}>${esc(p.copyright)}</div></div>`;
+    return `<div class="wrap"><div class="foot"><div><a class="brand" href="${esc(c.pageHref(c.site.pages[0]))}"><span${ed('brand')}>${esc(p.brand)}</span></a><p${ed('text')} style="margin-top:.8rem">${esc(p.text)}</p></div><nav aria-label="Footer">${arr(p.links).map((l, i) => `<a href="${safeUrl(anchorTo(c, l.href))}"${ed(`links.${i}.label`)}>${esc(l.label)}</a>`).join('')}</nav></div><div class="copy"${ed('copyright')}>${esc(p.copyright)}</div></div>`;
   },
 };
 
@@ -229,6 +256,19 @@ function jsonLd(site: Site, page: Page, url: string): string {
 }
 
 /** Full standalone HTML document for a page (used for export, new-tab preview and checks). */
+const GA_RE = /^G-[A-Z0-9]{4,14}$/;
+function cookieBanner(site: Site, page: Page): string {
+  const l = site.legal;
+  if (!l || !l.banner) return '';
+  const ga = GA_RE.test((l.ga4 || '').trim()) ? l.ga4.trim() : '';
+  const pol = site.pages.find((x) => x.legal);
+  const link = pol ? ` <a href="${esc(pageFile(pol))}">Privacy policy</a>` : '';
+  const msg = ga ? 'We use cookies to understand how this site is used. You can accept or decline analytics.' : 'This site does not track you. It only remembers your light or dark choice on your device.';
+  return `<div id="ds-cookie" class="cookie" role="region" aria-label="Cookie notice" data-ga="${esc(ga)}" hidden><p>${esc(msg)}${link}</p><div class="cookie-b"><button type="button" class="btn" data-consent="no">${ga ? 'Decline' : 'Got it'}</button>${ga ? '<button type="button" class="btn btn-primary" data-consent="yes">Accept</button>' : ''}</div></div>
+<script>${CONSENT_JS}</script>
+`;
+}
+
 export function renderDocument(site: Site, page: Page, pageHref?: (p: Page) => string): string {
   const a = htmlAttrs(site, false);
   const t = site.tokens;
@@ -258,7 +298,7 @@ ${fonts ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel=
 <body>
 ${renderBody(site, page, false, pageHref || pageFile)}
 <script>${SITE_JS}</script>
-</body>
+${cookieBanner(site, page)}</body>
 </html>
 `;
 }

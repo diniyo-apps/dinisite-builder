@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { aiConfigured } from '../lib/ai';
 import { BLOCKS, getBlock } from '../lib/blocks';
 import { BONUS, DESIGN_TIPS, GUIDE, guideProgress, stepDone } from '../lib/guide';
+import { GA_RE } from '../lib/legal';
 import { pageFile, previewBundle } from '../lib/render';
 import { supabaseReady } from '../lib/storage';
 import { useStore } from '../lib/store';
@@ -243,6 +244,8 @@ function SitePanel({ openSettings }: { openSettings: () => void }) {
   const settings = useStore((s) => s.settings);
   const setBrand = useStore((s) => s.setBrand);
   const setMeta = useStore((s) => s.setSiteMeta);
+  const addPrivacy = useStore((s) => s.addPrivacyPage);
+  const refreshPrivacy = useStore((s) => s.refreshPrivacy);
   const b = site.brand;
   const sbOk = supabaseReady(settings);
   return (
@@ -258,6 +261,23 @@ function SitePanel({ openSettings }: { openSettings: () => void }) {
       <h3>Website</h3>
       <Field label="Final website address" hint="Used for canonical links and sitemap, e.g. https://example.com"><input value={site.siteUrl} onChange={(e) => setMeta({ siteUrl: e.target.value.trim() })} placeholder="https://" /></Field>
       <Field label="Language code"><input value={site.lang} onChange={(e) => setMeta({ lang: e.target.value.trim() })} placeholder="en" /></Field>
+
+      <h3>Privacy & cookies</h3>
+      <label className="switch">
+        <input type="checkbox" checked={!!site.legal?.banner} onChange={(e) => setMeta({ legal: { banner: e.target.checked, ga4: site.legal?.ga4 || '' } })} />
+        <i /> <span>Show a cookie notice on the site</span>
+      </label>
+      {site.legal?.banner && (
+        <Field label="Google Analytics ID (optional)" hint="Looks like G-ABC123XYZ. It only loads after a visitor presses Accept.">
+          <input value={site.legal.ga4} placeholder="G-XXXXXXXXXX" onChange={(e) => setMeta({ legal: { banner: true, ga4: e.target.value.trim().toUpperCase() } })} />
+        </Field>
+      )}
+      {site.legal?.ga4 && !GA_RE.test(site.legal.ga4) && <p className="warnbox small">That ID does not look right. It should start with G- and be followed by letters and numbers.</p>}
+      <div className="row-btns2">
+        <button className="btn sm" onClick={() => { addPrivacy(); }}>{site.pages.some((p) => p.legal) ? '📄 Open privacy page' : '📄 Create privacy policy page'}</button>
+        {site.pages.some((p) => p.legal) && <button className="btn sm ghost" onClick={() => { if (confirm('Replace the privacy page text with a fresh version made from your settings? Your edits to that text will be lost.')) refreshPrivacy(); }}>↻ Refresh text</button>}
+      </div>
+      <p className="muted small">The policy is a plain-language template, not legal advice. Read it and have it checked for your business and country.</p>
 
       <h3>Where to save this project</h3>
       <div className="seg">

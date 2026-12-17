@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { aiConfigured, aiCopy } from '../lib/ai';
+import { aiConfigured, aiCopy, aiStructure, type StructureAdvice } from '../lib/ai';
 import { BLOCKS } from '../lib/blocks';
 import { accentFor, paletteFromPrimary } from '../lib/color';
 import { templateCopy } from '../lib/copy';
@@ -11,7 +11,7 @@ import type { BlockType, Copy, Tokens } from '../types';
 import { ColorInput, Field } from './common';
 
 const STEPS = ['Business', 'Style', 'Colours & fonts', 'Pages & sections', 'Content', 'Review'];
-const SELECTABLE = BLOCKS.filter((b) => b.type !== 'nav' && b.type !== 'footer');
+const SELECTABLE = BLOCKS.filter((b) => b.type !== 'nav' && b.type !== 'footer' && b.type !== 'richtext');
 
 export function Wizard() {
   const settings = useStore((s) => s.settings);
@@ -32,6 +32,10 @@ export function Wizard() {
   const [tone, setTone] = useState('friendly and professional');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [advice, setAdvice] = useState<StructureAdvice | null>(null);
+  const [advBusy, setAdvBusy] = useState(false);
+  const [advErr, setAdvErr] = useState('');
+  const [goal, setGoal] = useState('');
 
   const biz = getBusiness(bizId);
   const aiOk = aiConfigured(settings);
@@ -57,6 +61,23 @@ export function Wizard() {
       const dark = t.mode === 'dark';
       return { ...t, primary, accent: accentFor(primary, 'analogous'), ...(dark ? {} : { bg: pal.bg, surface: pal.surface, text: pal.text, muted: pal.muted }) };
     });
+  };
+
+  const suggest = async () => {
+    setAdvBusy(true); setAdvErr(''); setAdvice(null);
+    try {
+      setAdvice(await aiStructure(settings, { name: brand.name, type: biz.name, description, goal }));
+    } catch (e: any) {
+      setAdvErr(String(e.message || e));
+    } finally { setAdvBusy(false); }
+  };
+  const applyAdvice = () => {
+    if (!advice) return;
+    setSections(['nav', ...advice.sections, 'footer']);
+    setExtra(advice.extraPages);
+    setHero(advice.hero);
+    setAdvice(null);
+    notify('Structure applied. You can still change it below.');
   };
 
   const toggleSection = (t: BlockType) => setSections((s) => (s.includes(t) ? s.filter((x) => x !== t) : insertOrdered(s, t)));
@@ -195,6 +216,34 @@ export function Wizard() {
             <>
               <h1>Pages & sections</h1>
               <p className="muted">Tick what you want on the home page. Reorder with the arrows. You can change everything in the editor.</p>
+              <div className="aibox sugg">
+                <b>✨ Not sure what to include?</b>
+                {!aiOk ? (
+                  <p className="muted small">Add your {settings.aiProvider === 'openrouter' ? 'OpenRouter' : 'Claude'} API key in Settings to let AI plan the structure. You can also tick sections by hand below.</p>
+                ) : (
+                  <>
+                    <Field label="What should the site do for you?"><input value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="e.g. get bookings, show my work, sell packages" /></Field>
+                    <Field label="Tell the AI about the business"><textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What do you offer? Who are your customers?" /></Field>
+                    <button className="btn" onClick={suggest} disabled={advBusy}>{advBusy ? 'Thinking…' : '✨ Suggest structure'}</button>
+                  </>
+                )}
+                {advErr && <p className="warnbox">{advErr}</p>}
+                {advice && (
+                  <div className="advice" role="region" aria-label="AI suggestion">
+                    {advice.summary && <p><i>{advice.summary}</i></p>}
+                    <ol>
+                      {advice.sections.map((t) => (
+                        <li key={t}><b>{BLOCKS.find((b) => b.type === t)?.label || t}</b>{advice.reasons[t] ? <small> – {advice.reasons[t]}</small> : null}</li>
+                      ))}
+                    </ol>
+                    {advice.extraPages.length > 0 && <p className="small">Extra pages: <b>{advice.extraPages.join(', ')}</b></p>}
+                    <div className="row-btns2">
+                      <button className="btn primary" onClick={applyAdvice}>Use this structure</button>
+                      <button className="btn ghost" onClick={() => setAdvice(null)}>Discard</button>
+                    </div>
+                  </div>
+                )}
+              </div>
               <div className="sec-pick">
                 {SELECTABLE.map((b) => {
                   const on = sections.includes(b.type);
@@ -224,6 +273,8 @@ export function Wizard() {
                 ))}
               </div>
               <p className="muted small">With extra pages, the menu links between pages. You can add more later.</p>
+              <h3 className="mt">Your site map</h3>
+              <SiteMap site={previewSite} />
             </>
           )}
 
@@ -258,6 +309,8 @@ export function Wizard() {
                 <div><small>Home page</small><b>{sections.length} sections</b><span>{extra.length ? `+ ${extra.length} extra page(s)` : 'single page'}</span></div>
                 <div><small>Content</small><b>{useAi && aiOk ? 'AI-written' : 'Template text'}</b><span>{useAi && aiOk ? settings.aiProvider : 'editable anytime'}</span></div>
               </div>
+              <h3 className="mt">Site map</h3>
+              <SiteMap site={previewSite} />
               {err && <p className="warnbox">{err}</p>}
               <button className="btn primary big" onClick={finish} disabled={busy}>{busy ? '✨ Building your site…' : '🚀 Create my website'}</button>
             </>
@@ -287,5 +340,22 @@ function MiniPreview({ site }: { site: Site }) {
     <div className="mini-frame">
       <iframe title="Preview" srcDoc={html} sandbox="allow-scripts" style={{ width: 1100, height: 1500, transform: 'scale(.3)', transformOrigin: '0 0' }} />
     </div>
+  );
+}
+
+function SiteMap({ site }: { site: Site }) {
+  return (
+    <ul className="sitemap" aria-label="Site map">
+      {site.pages.map((pg, i) => (
+        <li key={pg.id}>
+          <b>{i === 0 ? '🏠 ' : '📄 '}{pg.name}</b>
+          <ol>
+            {pg.sections.filter((x) => x.type !== 'nav' && x.type !== 'footer').map((x) => (
+              <li key={x.id}>{BLOCKS.find((b) => b.type === x.type)?.icon} {BLOCKS.find((b) => b.type === x.type)?.label || x.type}</li>
+            ))}
+          </ol>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -16,7 +16,9 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
   const device = useStore((s) => s.device);
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
-  const [live, setLive] = useState(false);
+  const [mode, setMode] = useState<'edit' | 'live' | 'compare'>('edit');
+  const cmp = useRef<HTMLDivElement>(null);
+  const [cbox, setCbox] = useState({ w: 900, h: 500 });
   const pickRef = useRef<{ sid: string; path: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -40,7 +42,21 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
   const post = useCallback((m: any) => frame.current?.contentWindow?.postMessage({ src: 'dinisite-parent', ...m }, '*'), []);
 
   const page = site.pages.find((p) => p.id === pageId) || site.pages[0];
-  const liveDoc = useMemo(() => (live ? previewBundle(site, pageFile(page)) : ''), [live, site, page.id]);
+  const phoneNow = box.phone;
+  const shown = mode === 'compare' && phoneNow ? 'live' : mode;
+  const live = shown === 'live';
+  const compare = shown === 'compare';
+  const liveDoc = useMemo(() => (shown !== 'edit' ? previewBundle(site, pageFile(page)) : ''), [shown, site, page.id]);
+
+  useEffect(() => {
+    const el = cmp.current;
+    if (!el || !compare) return;
+    const m = () => setCbox({ w: Math.max(300, el.clientWidth - 24), h: Math.max(200, el.clientHeight - 24) });
+    m();
+    const ro = new ResizeObserver(m);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [compare]);
 
   // push content to iframe
   useEffect(() => {
@@ -112,14 +128,33 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
     <>
       <div className="live-bar">
         <div className="seg sm" role="group" aria-label="Preview mode">
-          <button className={!live ? 'on' : ''} onClick={() => setLive(false)}>✏ Edit</button>
-          <button className={live ? 'on' : ''} onClick={() => setLive(true)}>▶ Live</button>
+          <button className={shown === 'edit' ? 'on' : ''} onClick={() => setMode('edit')}>✏ Edit</button>
+          <button className={live ? 'on' : ''} onClick={() => setMode('live')}>▶ Live</button>
+          {!phoneNow && <button className={compare ? 'on' : ''} onClick={() => setMode('compare')}>⫴ Compare</button>}
         </div>
-        <small>{live ? 'Menus, buttons and links work like the real site.' : 'Click text to type. Click a section to edit.'}</small>
+        <small>{compare ? 'Desktop, tablet and phone side by side. Scroll inside each one.' : live ? 'Menus, buttons and links work like the real site.' : 'Click text to type. Click a section to edit.'}</small>
       </div>
-      <div className={'canvas ' + (real ? 'real' : device)} ref={wrap}>
+      {compare && (() => {
+        const GAP = 28, LBL = 26;
+        const tot = VW.desktop + VW.tablet + VW.mobile;
+        const sc = Math.min(1, (cbox.w - 2 * GAP) / tot, 0.6);
+        const hh = Math.max(120, (cbox.h - LBL) / sc);
+        return (
+          <div className="compare" ref={cmp}>
+            {(['desktop', 'tablet', 'mobile'] as const).map((d) => (
+              <div className="cmp-col" key={d} style={{ width: VW[d] * sc }}>
+                <div className="cmp-lbl">{d === 'desktop' ? '🖥 Desktop' : d === 'tablet' ? '📱 Tablet' : '📱 Phone'} <small>{VW[d]}px</small></div>
+                <div className="cmp-box" style={{ width: VW[d] * sc, height: hh * sc }}>
+                  <iframe title={`Compare ${d}`} srcDoc={liveDoc} sandbox="allow-scripts allow-same-origin allow-popups allow-forms" style={{ width: VW[d], height: hh, transform: `scale(${sc})`, transformOrigin: '0 0' }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
+      <div className={'canvas ' + (real ? 'real' : device)} ref={wrap} style={compare ? { display: 'none' } : undefined}>
         <div className="canvas-in" style={{ width: outerW, height: box.h }}>
-          <iframe ref={frame} title="Site preview" srcDoc={PREVIEW_SHELL} sandbox="allow-scripts allow-same-origin" style={{ ...fr, display: live ? 'none' : 'block' }} />
+          <iframe ref={frame} title="Site preview" srcDoc={PREVIEW_SHELL} sandbox="allow-scripts allow-same-origin" style={{ ...fr, display: shown === 'edit' ? 'block' : 'none' }} />
           {live && <iframe title="Live preview" srcDoc={liveDoc} sandbox="allow-scripts allow-same-origin allow-popups allow-forms" style={fr} />}
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />

@@ -2,6 +2,8 @@ import { produce } from 'immer';
 import { create } from 'zustand';
 import type { BlockType, Page, Section, Settings, Site, Tokens, Brand } from '../types';
 import { blankPage } from './factory';
+import { newSection } from './blocks';
+import { privacyBody } from './legal';
 import { buildSections, templateCopy } from './copy';
 import { loadAllSites, loadSettings, saveSettings, saveSiteLocal, deleteSiteLocal, supabaseDelete, supabasePush, supabaseReady } from './storage';
 import { debounce, setPath, uid } from './util';
@@ -56,8 +58,10 @@ interface Store {
   setTokens(p: Partial<Tokens>): void;
   applyPalette(p: Partial<Tokens>): void;
   setBrand(p: Partial<Brand>): void;
-  setSiteMeta(p: Partial<Pick<Site, 'name' | 'lang' | 'siteUrl' | 'storage' | 'guide'>>): void;
+  setSiteMeta(p: Partial<Pick<Site, 'name' | 'lang' | 'siteUrl' | 'storage' | 'guide' | 'legal'>>): void;
   addPage(name: string): void;
+  addPrivacyPage(): void;
+  refreshPrivacy(): void;
   removePage(id: string): void;
   updatePage(id: string, p: Partial<Page>): void;
   duplicatePage(id: string): void;
@@ -327,10 +331,53 @@ export const useStore = create<Store>((set, get) => {
       edit((d) => { d.pages.push(pg as any); });
       set({ pageId: pg.id, selectedId: null });
     },
+    addPrivacyPage() {
+      const { site } = get();
+      if (!site) return;
+      const have = site.pages.find((p) => p.legal);
+      if (have) { set({ pageId: have.id, selectedId: null }); return; }
+      const base = blankPage(site, 'Privacy policy');
+      const brand = site.brand.name || site.name;
+      const file = 'privacy.html';
+      const pg: Page = {
+        ...base,
+        slug: 'privacy',
+        title: `Privacy policy | ${brand}`,
+        description: `How ${brand} handles your information.`,
+        legal: true,
+        sections: [
+          ...base.sections.filter((x) => x.type === 'nav'),
+          newSection('richtext', { title: 'Privacy policy', updated: '', body: privacyBody(site) }),
+          ...base.sections.filter((x) => x.type === 'footer'),
+        ],
+      };
+      edit((d) => {
+        d.pages.push(pg as any);
+        d.pages.forEach((p) => p.sections.forEach((s) => {
+          if (s.type !== 'footer') return;
+          const links: any[] = Array.isArray(s.props.links) ? s.props.links : (s.props.links = []);
+          if (!links.some((l) => l.href === file)) links.push({ label: 'Privacy', href: file });
+        }));
+      });
+      set({ pageId: pg.id, selectedId: null });
+    },
+    refreshPrivacy() {
+      const { site } = get();
+      const pg = site?.pages.find((p) => p.legal);
+      if (!site || !pg) return;
+      edit((d) => {
+        const dp = d.pages.find((p) => p.id === pg.id)!;
+        const rt = dp.sections.find((s) => s.type === 'richtext');
+        if (rt) rt.props.body = privacyBody(site);
+      });
+    },
     removePage(id) {
       const { site } = get();
       if (!site || site.pages.length < 2 || site.pages[0].id === id) return;
       edit((d) => { d.pages = d.pages.filter((p) => p.id !== id); });
+      const gone = site.pages.find((p) => p.id === id);
+      const gf = gone ? (gone.slug ? `${gone.slug}.html` : 'index.html') : '';
+      if (gone?.legal) edit((d) => { d.pages.forEach((p) => p.sections.forEach((s) => { if (s.type === 'footer' && Array.isArray(s.props.links)) s.props.links = s.props.links.filter((l: any) => l.href !== gf); })); });
       if (get().pageId === id) set({ pageId: get().site!.pages[0].id, selectedId: null });
     },
     updatePage(id, p) {
