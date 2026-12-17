@@ -37,6 +37,7 @@ export function Editor() {
   const setPage = useStore((s) => s.setPage);
 
   const [panel, setPanel] = useState<Panel>('sections');
+  const [addSignal, setAddSignal] = useState(0);
   const [modal, setModal] = useState<null | 'tools' | 'publish' | 'settings'>(null);
   const [aiFor, setAiFor] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('preview');
@@ -96,7 +97,7 @@ export function Editor() {
             ))}
           </nav>
           <div className="ed-left-body">
-            {panel === 'sections' && <SectionsPanel onEdit={() => setMobileTab('edit')} />}
+            {panel === 'sections' && <SectionsPanel onEdit={() => setMobileTab('edit')} addSignal={addSignal} />}
             {panel === 'design' && <DesignPanel />}
             {panel === 'pages' && <PagesPanel />}
             {panel === 'site' && <SitePanel openSettings={() => setModal('settings')} />}
@@ -120,7 +121,7 @@ export function Editor() {
               <div className="em">👆</div>
               <b>Select a section</b>
               <p>Click any section in the preview or in the list to edit its content and settings. Click text to type directly.</p>
-              <button className="btn sm" onClick={() => { setPanel('sections'); setMobileTab('edit'); }}>＋ Add a section</button>
+              <button className="btn sm" onClick={() => { setPanel('sections'); setMobileTab('edit'); setAddSignal((n) => n + 1); }}>＋ Add a section</button>
             </div>
           )}
           {selected && <button className="close-insp" onClick={() => select(null)}>Done</button>}
@@ -150,7 +151,7 @@ function SortableRow({ s, active, onClick }: { s: Section; active: boolean; onCl
   );
 }
 
-function SectionsPanel({ onEdit }: { onEdit: () => void }) {
+function SectionsPanel({ onEdit, addSignal = 0 }: { onEdit: () => void; addSignal?: number }) {
   const page = useStore((s) => s.curPage())!;
   const selectedId = useStore((s) => s.selectedId);
   const select = useStore((s) => s.select);
@@ -159,6 +160,7 @@ function SectionsPanel({ onEdit }: { onEdit: () => void }) {
   const site = useStore((s) => s.site)!;
   const setMeta = useStore((s) => s.setSiteMeta);
   const [adding, setAdding] = useState(false);
+  useEffect(() => { if (addSignal > 0) setAdding(true); }, [addSignal]);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const ids = useMemo(() => page.sections.map((s) => s.id), [page.sections]);
   const onEnd = (e: DragEndEvent) => e.over && reorder(String(e.active.id), String(e.over.id));

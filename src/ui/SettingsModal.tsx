@@ -1,3 +1,4 @@
+import { COPYRIGHT_LINE, VERSION_LINE } from '../lib/about';
 import { useState } from 'react';
 import { testAI } from '../lib/ai';
 import { SUPABASE_SQL, supabasePull, supabaseReady } from '../lib/storage';
@@ -90,6 +91,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         </>
       )}
       {msg && <p className={msg.startsWith('✓') ? 'okbox' : 'errbox'}>{msg}</p>}
+      <div className="about-box" aria-label="About">
+        <b>DiniSite Builder</b>
+        <div className="about-ver"><span>{VERSION_LINE}</span><CopyBtn text={VERSION_LINE} label="Copy" /></div>
+        <small>{COPYRIGHT_LINE}</small>
+      </div>
     </Modal>
   );
 }

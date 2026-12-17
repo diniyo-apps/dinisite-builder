@@ -44,7 +44,7 @@ a{color:inherit}
 .wrap{width:min(1180px,100% - 2rem);margin-inline:auto}
 .sec{padding-block:var(--pad);position:relative}
 .sec-nav,.sec-marquee{padding-block:0}
-.sec-marquee{padding-block:.9rem}
+.sec-marquee{padding-block:.7rem}
 .tone-soft{background:color-mix(in srgb,var(--text) 4%,var(--bg))}
 .tone-brand{background:linear-gradient(135deg,var(--primary),color-mix(in srgb,var(--primary) 52%,var(--accent)));color:var(--on-primary);--line:color-mix(in srgb,var(--on-primary) 25%,transparent)}
 .tone-brand .eyebrow,.tone-brand .lead,.tone-brand .muted{color:inherit;opacity:.88}
@@ -112,7 +112,7 @@ a{color:inherit}
 .marquee{overflow:hidden;white-space:nowrap}
 .track{display:inline-flex;animation:mq 30s linear infinite;will-change:transform}
 .marquee:hover .track{animation-play-state:paused}
-.marquee span{font-family:var(--fh);font-size:clamp(1.7rem,4.2vw,3.2rem);font-weight:800;letter-spacing:-.02em;display:inline-flex;align-items:center;gap:2.5rem;padding-right:2.5rem}
+.marquee span{font-family:var(--fh);font-size:clamp(1.15rem,2.2vw,1.7rem);font-weight:700;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:1.8rem;padding-right:1.8rem}
 .marquee span::after{content:"✦";font-size:.55em;opacity:.7}
 @keyframes mq{to{transform:translateX(-50%)}}
 
