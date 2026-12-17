@@ -55,6 +55,15 @@ function anchorTo(c: Ctx, href: string): string {
   return c.pageHref(home) + h;
 }
 
+// A card that links somewhere: the title becomes a link stretched over the whole card (not in the editor, where clicks edit text).
+function cardLink(c: Ctx, it: any, titleHtml: string): { cls: string; title: string; badge: string } {
+  const h = String(it?.href ?? '').trim();
+  if (!h || h === '#') return { cls: '', title: titleHtml, badge: '' };
+  if (c.edit) return { cls: ' linked', title: titleHtml, badge: '<span class="lnk-badge" aria-hidden="true">🔗</span>' };
+  const href = safeUrl(anchorTo(c, h));
+  return { cls: ' linked', title: titleHtml.replace(/^(<h3[^>]*>)([\s\S]*)(<\/h3>)$/, `$1<a class="stretch" href="${href}">$2</a>$3`), badge: `<a class="cover" href="${href}" tabindex="-1" aria-hidden="true"></a>` };
+}
+
 const R: Record<string, Renderer> = {
   nav(sec, c) {
     const p = sec.props, ed = makeEd(c);
@@ -97,8 +106,8 @@ ${p.sub ? `<p class="lead rv"${ed('sub')}>${esc(p.sub)}</p>` : ''}
     const p = sec.props, ed = makeEd(c);
     const items = arr(p.items);
     const body = p.variant === 'list'
-      ? `<div class="flist">${items.map((it, i) => `<div class="item rv"><div class="ico">${icon(it.icon)}</div><div><h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3><p${ed(`items.${i}.text`)}>${esc(it.text)}</p></div></div>`).join('')}</div>`
-      : `<div class="grid g3">${items.map((it, i) => `<article class="card rv"><div class="ico">${icon(it.icon)}</div><h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3><p${ed(`items.${i}.text`)}>${esc(it.text)}</p></article>`).join('')}</div>`;
+      ? `<div class="flist">${items.map((it, i) => { const L = cardLink(c, it, `<h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3>`); return `<div class="item rv${L.cls}">${L.badge}<div class="ico">${icon(it.icon)}</div><div>${L.title}<p${ed(`items.${i}.text`)}>${esc(it.text)}</p></div></div>`; }).join('')}</div>`
+      : `<div class="grid g3">${items.map((it, i) => { const L = cardLink(c, it, `<h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3>`); return `<article class="card rv${L.cls}">${L.badge}<div class="ico">${icon(it.icon)}</div>${L.title}<p${ed(`items.${i}.text`)}>${esc(it.text)}</p></article>`; }).join('')}</div>`;
     return `<div class="wrap">${head(c, p)}${body}</div>`;
   },
 
@@ -106,7 +115,8 @@ ${p.sub ? `<p class="lead rv"${ed('sub')}>${esc(p.sub)}</p>` : ''}
     const p = sec.props, ed = makeEd(c);
     const tiles = arr(p.items).map((it, i) => {
       const has = !!it.image;
-      return `<article class="tile ${esc(it.size || 'normal')}${has ? ' hasimg' : ''} rv">${has ? `<img class="bgimg" src="${esc(it.image)}" alt="" loading="lazy" decoding="async">` : ''}<div class="ico">${icon(it.icon)}</div><h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3><p${ed(`items.${i}.text`)}>${esc(it.text)}</p></article>`;
+      const L = cardLink(c, it, `<h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3>`);
+      return `<article class="tile ${esc(it.size || 'normal')}${has ? ' hasimg' : ''} rv${L.cls}">${L.badge}${has ? `<img class="bgimg" src="${esc(it.image)}" alt="" loading="lazy" decoding="async">` : ''}<div class="ico">${icon(it.icon)}</div>${L.title}<p${ed(`items.${i}.text`)}>${esc(it.text)}</p></article>`;
     });
     return `<div class="wrap">${head(c, p)}<div class="bento">${tiles.join('')}</div></div>`;
   },

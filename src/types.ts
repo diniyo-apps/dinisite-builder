@@ -67,7 +67,7 @@ export interface Site {
   updatedAt: number;
 }
 
-export type FieldType = 'text' | 'textarea' | 'image' | 'select' | 'list' | 'toggle' | 'url';
+export type FieldType = 'text' | 'textarea' | 'image' | 'select' | 'list' | 'toggle' | 'url' | 'link';
 
 export interface FieldDef {
   key: string;

@@ -3,6 +3,7 @@ import { aiConfigured, aiRewriteSection } from '../lib/ai';
 import { COMMON_FIELDS, getBlock } from '../lib/blocks';
 import { useStore } from '../lib/store';
 import type { FieldDef, Section } from '../types';
+import { pageFile } from '../lib/render';
 import { Field, ImagePicker, Modal } from './common';
 
 function FieldInput({ f, value, onChange }: { f: FieldDef; value: any; onChange: (v: any) => void }) {
@@ -24,11 +25,35 @@ function FieldInput({ f, value, onChange }: { f: FieldDef; value: any; onChange:
       );
     case 'image':
       return <ImagePicker value={value || ''} onChange={onChange} />;
+    case 'link':
+      return <LinkPicker value={value || ''} onChange={onChange} />;
     case 'list':
       return <ListEditor f={f} value={value || []} onChange={onChange} />;
     default:
       return <input type="text" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />;
   }
+}
+
+function LinkPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const pages = useStore((s) => s.site?.pages) || [];
+  const files = pages.map((p) => pageFile(p));
+  const isPage = files.includes(value);
+  const [custom, setCustom] = useState(!!value && !isPage);
+  const sel = custom ? '__custom' : isPage ? value : '';
+  return (
+    <>
+      <select value={sel} onChange={(e) => {
+        const v = e.target.value;
+        if (v === '__custom') { setCustom(true); if (isPage) onChange(''); }
+        else { setCustom(false); onChange(v); }
+      }}>
+        <option value="">No link</option>
+        {pages.map((p) => <option key={p.id} value={pageFile(p)}>Page: {p.name}</option>)}
+        <option value="__custom">Other link…</option>
+      </select>
+      {custom && <input type="text" style={{ marginTop: '.4rem' }} placeholder="https://… or #section" value={value} onChange={(e) => onChange(e.target.value)} />}
+    </>
+  );
 }
 
 function ListEditor({ f, value, onChange }: { f: FieldDef; value: any[]; onChange: (v: any[]) => void }) {

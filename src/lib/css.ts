@@ -119,7 +119,7 @@ a{color:inherit}
 /* features */
 .flist{display:grid;gap:2rem 3rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
 .flist .item{display:flex;gap:1.1rem}.flist .ico{margin:0}.flist h3{margin-bottom:.3rem}.flist p{margin:0;color:var(--muted)}
-.card p{color:var(--muted);margin:0}.card h3{margin-bottom:.4rem}
+.linked{position:relative;cursor:pointer}.linked a.stretch{color:inherit;text-decoration:none}.linked a.cover,.tile.hasimg>a.cover{position:absolute;inset:0;z-index:5;border-radius:inherit}.linked a.stretch:focus-visible{outline:none}.linked:has(a.stretch:focus-visible){outline:3px solid var(--primary);outline-offset:3px}.linked:hover h3{text-decoration:underline;text-underline-offset:4px}.lnk-badge{position:absolute;top:.5rem;right:.6rem;font-size:.8rem;z-index:3;opacity:.8}.card p{color:var(--muted);margin:0}.card h3{margin-bottom:.4rem}
 
 /* bento */
 .bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(190px,auto);gap:1rem}
