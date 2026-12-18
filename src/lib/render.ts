@@ -19,6 +19,23 @@ const safeUrl = (u: unknown): string => {
   return esc(s || '#');
 };
 
+const FILE_OK = /^data:((?:application|text|image)\/(?!svg|html|xml)[a-z0-9.+-]+)(?:;name=([^;,"']*))?;base64,([A-Za-z0-9+/=]+)$/i;
+/** Describe a downloadable file: an uploaded data URL (safe types only) or a normal link. */
+function fileInfo(v: unknown): { href: string; name: string; kind: string; size: string; data: boolean } {
+  const s = String(v ?? '').trim();
+  const m = FILE_OK.exec(s);
+  if (m) {
+    let name = ''; try { name = decodeURIComponent(m[2] || ''); } catch { name = m[2] || ''; }
+    const bytes = Math.round((m[3].length * 3) / 4);
+    const size = bytes > 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    const ext = (name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || m[1].split('/')[1] || 'file').toUpperCase().slice(0, 4);
+    return { href: s.replace(/"/g, ''), name, kind: ext, size, data: true };
+  }
+  if (!s) return { href: '', name: '', kind: '', size: '', data: false };
+  const ext = (s.split(/[?#]/)[0].match(/\.([a-z0-9]{1,5})$/i)?.[1] || '').toUpperCase();
+  return { href: safeUrl(s), name: '', kind: ext, size: '', data: false };
+}
+
 const icon = (name: string, cls = '') =>
   `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.star}</svg>`;
 
@@ -163,6 +180,18 @@ ${p.sub ? `<p class="lead rv"${ed('sub')}>${esc(p.sub)}</p>` : ''}
       ? `<div class="qa"><h3${ed(`items.${i}.q`)}>${esc(it.q)}</h3><p${ed(`items.${i}.a`)}>${esc(it.a)}</p></div>`
       : `<details class="rv"><summary>${esc(it.q)}</summary><p>${esc(it.a)}</p></details>`);
     return `<div class="wrap">${head(c, p, true, false)}<div class="faq">${items.join('')}</div></div>`;
+  },
+
+  downloads(sec, c) {
+    const p = sec.props, ed = makeEd(c);
+    const items = arr(p.items).map((it, i) => {
+      const f = fileInfo(it.file);
+      const href = f.href;
+      const btn = `<a class="btn btn-primary btn-sm"${href ? ` href="${href}"${f.name ? ` download="${esc(f.name)}"` : ' download'}${f.data ? '' : ' rel="noopener"'}` : ' href="#" aria-disabled="true"'}${ed(`items.${i}.button`)}>${icon('download')}<span>${esc(it.button || 'Download')}</span></a>`;
+      const meta = [f.kind, f.size].filter(Boolean).join(' · ');
+      return `<article class="card dl rv"><div class="dl-ico" aria-hidden="true"><b>${esc(f.kind || 'FILE')}</b></div><div class="dl-body"><h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3><p${ed(`items.${i}.text`)}>${esc(it.text)}</p>${meta ? `<small class="dl-meta">${esc(meta)}</small>` : ''}</div>${btn}</article>`;
+    });
+    return `<div class="wrap">${head(c, p, true, true)}<div class="dl-list">${items.join('')}</div></div>`;
   },
 
   cta(sec, c) {
@@ -319,18 +348,47 @@ export const PREVIEW_SHELL = `<!doctype html><html class="edit"><head><meta char
 var d=document,h=d.documentElement,app=d.getElementById('app');
 function send(m){m.src='dinisite';parent.postMessage(m,'*')}
 var tb=null,selId=null;
-function mkTb(){tb=d.createElement('div');tb.id='ds-tb';tb.innerHTML='<span id="ds-tb-l"></span><button data-a="up" title="Move up">↑</button><button data-a="down" title="Move down">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="ai" title="Rewrite with AI">✨</button><button data-a="del" class="danger" title="Delete">🗑</button>';d.body.appendChild(tb);tb.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;e.stopPropagation();send({type:'action',act:b.dataset.a,sid:selId})})}
+function mkTb(){tb=d.createElement('div');tb.id='ds-tb';tb.innerHTML='<span id="ds-tb-l"></span><button data-a="up" title="Move up">↑</button><button data-a="down" title="Move down">↓</button><button data-a="dup" title="Duplicate">⧉</button><button data-a="ai" title="Rewrite with AI">✨</button><button data-a="del" class="danger" title="Delete">🗑</button>';tb.insertBefore(mkGrip(),tb.firstChild);d.body.appendChild(tb);tb.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;e.stopPropagation();send({type:'action',act:b.dataset.a,sid:selId})})}
+function mkGrip(){var g=d.createElement('span');g.id='ds-grip';g.draggable=true;g.title='Drag to move this section';g.textContent='⠿';g.addEventListener('dragstart',function(e){if(!selId)return;e.dataTransfer.setData('application/x-ds-section',selId);e.dataTransfer.setData('text/plain','dinisite-section');e.dataTransfer.effectAllowed='move'});return g}
 function placeTb(){var s=selId&&d.querySelector('[data-sid="'+selId+'"]');if(!s){if(tb)tb.style.display='none';return}
-if(!tb)mkTb();var r=s.getBoundingClientRect();tb.style.display='flex';tb.style.top=Math.max(4,r.top+window.scrollY+6)+'px';tb.style.left=Math.max(4,r.right+window.scrollX-tb.offsetWidth-8)+'px';d.getElementById('ds-tb-l').textContent=s.dataset.type||''}
+if(!tb)mkTb();var r=s.getBoundingClientRect();tb.style.display='flex';tb.style.top=Math.max(4,r.top+window.scrollY+6)+'px';tb.style.left=Math.max(4,r.right+window.scrollX-tb.offsetWidth-8)+'px';d.getElementById('ds-tb-l').textContent=s.dataset.type||'';var gp=d.getElementById('ds-grip');if(gp)gp.style.display=(s.dataset.type==='nav'||s.dataset.type==='footer')?'none':'grid'}
 function mark(){d.querySelectorAll('[data-sid].sel').forEach(function(e){e.classList.remove('sel')});var s=selId&&d.querySelector('[data-sid="'+selId+'"]');if(s)s.classList.add('sel');placeTb()}
 function prep(){app.querySelectorAll('[data-f]').forEach(function(el){el.setAttribute('contenteditable','true');el.setAttribute('spellcheck','true')})}
 window.addEventListener('message',function(e){var m=e.data;if(!m||m.src!=='dinisite-parent')return;
  if(m.type==='render'){var y=window.scrollY;h.setAttribute('lang',m.lang||'en');h.setAttribute('data-theme',m.theme);h.setAttribute('data-style',m.style);h.setAttribute('data-allow-toggle','0');
   var f=d.getElementById('fonts');if(f.getAttribute('href')!==m.fonts)f.setAttribute('href',m.fonts);
-  d.getElementById('sitecss').textContent=m.css;app.innerHTML=m.html;prep();window.scrollTo(0,y);mark()}
+  d.getElementById('sitecss').textContent=m.css;app.innerHTML=m.html;prep();window.scrollTo(0,y);mark();buildIns()}
  if(m.type==='select'){selId=m.sid;mark();if(m.scroll){var s=d.querySelector('[data-sid="'+m.sid+'"]');if(s)s.scrollIntoView({behavior:'smooth',block:'start'})}}
 });
+function secs(){return Array.prototype.slice.call(app.querySelectorAll('[data-sid]'))}
+var dropEl=null,dzEl=null,insT=0;
+function dropLine(){if(!dropEl){dropEl=d.createElement('div');dropEl.id='ds-drop';d.body.appendChild(dropEl)}return dropEl}
+function hideLine(){if(dropEl)dropEl.style.display='none'}
+function setDz(el){if(dzEl&&dzEl!==el)dzEl.classList.remove('ds-dz');dzEl=el;if(el)el.classList.add('ds-dz')}
+function slot(y){var s=secs(),n=s.length,idx=n;for(var i=0;i<n;i++){var r=s[i].getBoundingClientRect();if(y<r.top+r.height/2){idx=i;break}}
+ if(n&&s[0].dataset.type==='nav'&&idx===0)idx=1;if(n>1&&s[n-1].dataset.type==='footer'&&idx===n)idx=n-1;if(idx>n)idx=n;
+ var top=0;if(idx<n)top=s[idx].getBoundingClientRect().top+window.scrollY;else if(n)top=s[n-1].getBoundingClientRect().bottom+window.scrollY;
+ return {before:idx<n?s[idx].dataset.sid:null,top:top}}
+function buildIns(){cancelAnimationFrame(insT);insT=requestAnimationFrame(function(){d.querySelectorAll('.ds-insbtn').forEach(function(b){b.remove()});var s=secs(),n=s.length;if(!n)return;
+ var from=s[0].dataset.type==='nav'?1:0,to=s[n-1].dataset.type==='footer'?n-1:n;
+ for(var i=from;i<=to;i++){var y=i<n?s[i].getBoundingClientRect().top+window.scrollY:s[n-1].getBoundingClientRect().bottom+window.scrollY;
+  var b=d.createElement('button');b.className='ds-insbtn';b.type='button';b.title='Add a section here';b.setAttribute('aria-label','Add a section here');b.textContent='+';b.dataset.before=i<n?s[i].dataset.sid:'';
+  b.style.top=(y-14)+'px';b.style.left=(d.documentElement.clientWidth/2)+'px';d.body.appendChild(b)}})}
+var mvT=0;d.addEventListener('mousemove',function(e){cancelAnimationFrame(mvT);mvT=requestAnimationFrame(function(){var y=e.clientY+window.scrollY;d.querySelectorAll('.ds-insbtn').forEach(function(b){var c=parseFloat(b.style.top)+14;b.classList.toggle('near',Math.abs(c-y)<30)})})});
+if(window.ResizeObserver)new ResizeObserver(buildIns).observe(app);window.addEventListener('resize',buildIns);window.addEventListener('load',buildIns);
+function dtTypes(e){return e.dataTransfer?Array.prototype.slice.call(e.dataTransfer.types||[]):[]}
+d.addEventListener('dragover',function(e){var t=dtTypes(e),blk=t.indexOf('application/x-ds-block')>=0,mv=t.indexOf('application/x-ds-section')>=0,fl=t.indexOf('Files')>=0;
+ if(!blk&&!mv&&!fl)return;e.preventDefault();e.dataTransfer.dropEffect=mv?'move':'copy';
+ if(fl){hideLine();setDz(e.target.closest&&e.target.closest('[data-img]'));return}
+ setDz(null);var sl=slot(e.clientY),l=dropLine();l.style.display='block';l.style.top=(sl.top-2)+'px'},true);
+d.addEventListener('dragleave',function(e){if(!e.relatedTarget){hideLine();setDz(null)}});
+d.addEventListener('dragend',function(){hideLine();setDz(null)});
+d.addEventListener('drop',function(e){var dt=e.dataTransfer;if(!dt)return;var blk=dt.getData('application/x-ds-block'),mv=dt.getData('application/x-ds-section'),fl=dt.files;
+ if(!blk&&!mv&&!(fl&&fl.length))return;e.preventDefault();hideLine();setDz(null);
+ if(fl&&fl.length){var im=e.target.closest&&e.target.closest('[data-img]'),sc=e.target.closest&&e.target.closest('[data-sid]');send({type:'dropImage',sid:sc?sc.dataset.sid:null,path:im?im.getAttribute('data-img'):null,file:fl[0]});return}
+ var sl=slot(e.clientY);if(blk)send({type:'dropBlock',block:blk,before:sl.before});else send({type:'dropMove',sid:mv,before:sl.before})},true);
 d.addEventListener('click',function(e){
+ var ib=e.target.closest&&e.target.closest('.ds-insbtn');if(ib){e.preventDefault();e.stopPropagation();send({type:'insertAt',before:ib.dataset.before||null});return}
  var a=e.target.closest('a');if(a)e.preventDefault();
  var ad=e.target.closest('[data-add]');if(ad){e.preventDefault();e.stopPropagation();send({type:'addBlock',block:ad.getAttribute('data-add')});return}
  if(e.target.closest('#ds-tb'))return;

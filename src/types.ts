@@ -1,6 +1,6 @@
 export type BlockType =
   | 'nav' | 'hero' | 'marquee' | 'features' | 'bento' | 'about' | 'stats'
-  | 'pricing' | 'testimonials' | 'gallery' | 'faq' | 'cta' | 'contact' | 'footer' | 'richtext';
+  | 'pricing' | 'testimonials' | 'gallery' | 'faq' | 'downloads' | 'cta' | 'contact' | 'footer' | 'richtext';
 
 export type StyleId = 'bento' | 'glass' | 'bold' | 'minimal' | 'editorial' | 'vibrant';
 
@@ -67,7 +67,7 @@ export interface Site {
   updatedAt: number;
 }
 
-export type FieldType = 'text' | 'textarea' | 'image' | 'select' | 'list' | 'toggle' | 'url' | 'link';
+export type FieldType = 'text' | 'textarea' | 'image' | 'select' | 'list' | 'toggle' | 'url' | 'link' | 'file';
 
 export interface FieldDef {
   key: string;

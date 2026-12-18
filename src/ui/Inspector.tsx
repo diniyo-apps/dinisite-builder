@@ -4,7 +4,8 @@ import { COMMON_FIELDS, getBlock } from '../lib/blocks';
 import { useStore } from '../lib/store';
 import type { FieldDef, Section } from '../types';
 import { pageFile } from '../lib/render';
-import { Field, ImagePicker, Modal } from './common';
+import { askConfirm, confirmRemoveSection } from './confirm';
+import { Field, FilePicker, ImagePicker, Modal } from './common';
 
 function FieldInput({ f, value, onChange }: { f: FieldDef; value: any; onChange: (v: any) => void }) {
   switch (f.type) {
@@ -25,6 +26,8 @@ function FieldInput({ f, value, onChange }: { f: FieldDef; value: any; onChange:
       );
     case 'image':
       return <ImagePicker value={value || ''} onChange={onChange} />;
+    case 'file':
+      return <FilePicker value={value || ''} onChange={onChange} />;
     case 'link':
       return <LinkPicker value={value || ''} onChange={onChange} />;
     case 'list':
@@ -75,7 +78,7 @@ function ListEditor({ f, value, onChange }: { f: FieldDef; value: any[]; onChang
             <span className="li-a" onClick={(e) => e.stopPropagation()}>
               <button title="Up" onClick={() => move(i, -1)}>↑</button>
               <button title="Down" onClick={() => move(i, 1)}>↓</button>
-              <button title="Delete" onClick={() => { onChange(value.filter((_, k) => k !== i)); setOpen(null); }}>✕</button>
+              <button title="Delete" onClick={async () => { const nm = String(it[f.itemLabel || 'title'] || it.text || it.q || `item ${i + 1}`).slice(0, 40); if (await askConfirm({ title: `Delete "${nm}"?`, body: 'It will be removed from this list. You can undo this straight away with Ctrl+Z.', confirmLabel: 'Delete', danger: true })) { onChange(value.filter((_, k) => k !== i)); setOpen(null); } }}>✕</button>
             </span>
           </div>
           {open === i && (
@@ -98,7 +101,6 @@ export function Inspector({ section }: { section: Section }) {
   const setProp = useStore((s) => s.setProp);
   const move = useStore((s) => s.moveSection);
   const dup = useStore((s) => s.duplicateSection);
-  const del = useStore((s) => s.removeSection);
   const settings = useStore((s) => s.settings);
   const [showAi, setShowAi] = useState(false);
   const def = getBlock(section.type);
@@ -115,7 +117,7 @@ export function Inspector({ section }: { section: Section }) {
           <button title="Move up" onClick={() => move(section.id, -1)}>↑</button>
           <button title="Move down" onClick={() => move(section.id, 1)}>↓</button>
           <button title="Duplicate" onClick={() => dup(section.id)}>⧉</button>
-          <button title="Delete" className="danger" onClick={() => del(section.id)}>🗑</button>
+          <button title="Delete" className="danger" onClick={() => confirmRemoveSection(section.id)}>🗑</button>
         </div>
       </div>
       <div className="insp-actions">

@@ -52,6 +52,7 @@ interface Store {
   duplicateSection(id: string): void;
   moveSection(id: string, dir: -1 | 1): void;
   reorder(activeId: string, overId: string): void;
+  moveSectionBefore(id: string, beforeId: string | null): void;
   setProp(sid: string, path: string, value: any, coalesce?: boolean): void;
   replaceProps(sid: string, props: Record<string, any>): void;
 
@@ -235,7 +236,7 @@ export const useStore = create<Store>((set, get) => {
         }
         // while the build coach is on, place blocks in the recommended page order
         if (site.guide && afterId === undefined) {
-          const RANK: Record<string, number> = { nav: 0, hero: 1, marquee: 1.5, features: 2, bento: 2, about: 3, stats: 3.5, testimonials: 4, pricing: 4.2, gallery: 4.4, faq: 4.6, cta: 4.8, contact: 5, footer: 6 };
+          const RANK: Record<string, number> = { nav: 0, hero: 1, marquee: 1.5, features: 2, bento: 2, about: 3, stats: 3.5, testimonials: 4, pricing: 4.2, gallery: 4.4, faq: 4.6, downloads: 4.7, cta: 4.8, contact: 5, footer: 6 };
           const r = RANK[type] ?? 4;
           const at = list.findIndex((x) => (RANK[x.type] ?? 4) > r);
           idx = at < 0 ? list.length : at;
@@ -284,6 +285,21 @@ export const useStore = create<Store>((set, get) => {
         const j = i + dir;
         if (i < 0 || j < 0 || j >= l.length) return;
         const [x] = l.splice(i, 1);
+        l.splice(j, 0, x);
+      });
+    },
+    moveSectionBefore(id, beforeId) {
+      edit((d) => {
+        const l = sec(d, get().pageId);
+        if (!l) return;
+        const i = l.findIndex((s) => s.id === id);
+        if (i < 0 || l[i].type === 'nav' || l[i].type === 'footer') return;
+        const [x] = l.splice(i, 1);
+        let j = beforeId ? l.findIndex((s) => s.id === beforeId) : l.length;
+        if (j < 0) j = l.length;
+        if (l[0]?.type === 'nav') j = Math.max(j, 1);
+        const f = l.findIndex((s) => s.type === 'footer');
+        if (f >= 0) j = Math.min(j, f);
         l.splice(j, 0, x);
       });
     },

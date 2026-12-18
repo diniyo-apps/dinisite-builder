@@ -363,7 +363,8 @@ const blankDark: TemplateDef = {
   build: () => [],
 };
 
-export const TEMPLATES: TemplateDef[] = [lumen, atelier, botanica, sorbet, nebula, obsidian, voltage, ember, blankLight, blankDark];
+import { NEW_TEMPLATES } from './templates2';
+export const TEMPLATES: TemplateDef[] = [lumen, atelier, botanica, sorbet, nebula, obsidian, voltage, ember, ...NEW_TEMPLATES, blankLight, blankDark];
 export const getTemplate = (id: string) => TEMPLATES.find((t) => t.id === id);
 
 export interface FromTemplateOpts { name?: string; tagline?: string; email?: string; phone?: string; whatsapp?: string; address?: string; siteUrl?: string }

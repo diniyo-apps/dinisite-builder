@@ -20,6 +20,7 @@ export const ICON_PATHS: Record<string, string> = {
   mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 7L2 7"/>',
   pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
   check: '<path d="M20 6L9 17l-5-5"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
   users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
 };
 
@@ -146,6 +147,16 @@ export const BLOCKS: BlockDef[] = [
       { key: 'items', label: 'Questions', type: 'list', itemLabel: 'q', newItem: { q: 'New question?', a: 'Answer.' }, itemFields: [{ key: 'q', label: 'Question', type: 'text' }, { key: 'a', label: 'Answer', type: 'textarea' }] },
     ],
     defaults: () => ({ eyebrow: 'FAQ', title: 'Questions, answered', items: [{ q: 'How do I get started?', a: 'Send us a message and we will reply within one working day.' }, { q: 'How much does it cost?', a: 'See the pricing above, or ask for a custom quote.' }, { q: 'Can I change my mind later?', a: 'Yes. We keep things flexible.' }], anchor: 'faq', tone: 'default' }),
+  },
+  {
+    type: 'downloads', label: 'Downloads', icon: '📥', desc: 'Catalogs, brochures, files',
+    fields: [
+      { key: 'eyebrow', label: 'Small label', type: 'text' },
+      { key: 'title', label: 'Title', type: 'text' },
+      { key: 'sub', label: 'Intro text', type: 'textarea' },
+      { key: 'items', label: 'Files', type: 'list', itemLabel: 'title', newItem: { title: 'New download', text: 'What is inside this file.', file: '' }, itemFields: [{ key: 'title', label: 'Title', type: 'text' }, { key: 'text', label: 'Short description', type: 'textarea' }, { key: 'file', label: 'File (upload) or link', type: 'file', hint: 'PDF, Word, Excel, PowerPoint, ZIP, CSV, images. Up to 8 MB. Or paste a link (Google Drive, Dropbox…).' }, { key: 'button', label: 'Button text', type: 'text' }] },
+    ],
+    defaults: () => ({ eyebrow: 'Downloads', title: 'Download our catalog', sub: 'Brochures, price lists and product catalogs. Free to download.', items: [{ title: 'Product catalog', text: 'Our full range with details and photos.', file: '', button: 'Download' }, { title: 'Price list', text: 'Current prices and minimum orders.', file: '', button: 'Download' }], anchor: 'downloads', tone: 'default' }),
   },
   {
     type: 'cta', label: 'Call to action', icon: '📣', desc: 'Final push banner',

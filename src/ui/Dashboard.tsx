@@ -5,6 +5,7 @@ import { useStore } from '../lib/store';
 import { download } from '../lib/util';
 import type { Site } from '../types';
 import { SettingsModal } from './SettingsModal';
+import { confirmDeleteSite } from './confirm';
 import { TemplatesModal } from './Templates';
 
 export function Dashboard() {
@@ -102,7 +103,7 @@ export function Dashboard() {
                   <button className="btn sm ghost" onClick={() => dup(s.id)} title="Duplicate">⧉</button>
                   <button className="btn sm ghost" onClick={() => { dup(s.id, true); notify('Saved as template'); }} title="Duplicate as template">📑</button>
                   <button className="btn sm ghost" onClick={() => download(`${s.name.replace(/[^\w-]+/g, '-')}.dinisite.json`, JSON.stringify(s, null, 1), 'application/json')} title="Export project file">⇩</button>
-                  <button className="btn sm ghost danger" onClick={() => confirm(`Delete "${s.name}"? This cannot be undone.`) && del(s.id)} title="Delete">🗑</button>
+                  <button className="btn sm ghost danger" onClick={() => confirmDeleteSite(s.id, s.name)} title="Delete">🗑</button>
                 </div>
               </article>
             ))}

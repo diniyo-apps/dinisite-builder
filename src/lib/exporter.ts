@@ -21,8 +21,28 @@ export function buildFiles(site: Site): FileMap {
   const imageMap = new Map<string, string>();
   const re = /data:(image\/[a-z0-9+.-]+);base64,([A-Za-z0-9+/=]+)/g;
 
+  const fileRe = /data:((?:application|text|image)\/[a-z0-9.+-]+);name=([^;,"']*);base64,([A-Za-z0-9+/=]+)/gi;
+  const fileMap = new Map<string, string>();
+  const used = new Set<string>();
+  const extractFiles = (html: string): string =>
+    html.replace(fileRe, (full, _m: string, nm: string, b64: string) => {
+      let path = fileMap.get(full);
+      if (!path) {
+        let n = 'file';
+        try { n = decodeURIComponent(nm); } catch { n = nm; }
+        n = n.normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|-+$/g, '') || 'file';
+        let cand = n, i = 2;
+        while (used.has(cand.toLowerCase())) { const d = n.lastIndexOf('.'); cand = d > 0 ? `${n.slice(0, d)}-${i}${n.slice(d)}` : `${n}-${i}`; i++; }
+        used.add(cand.toLowerCase());
+        path = 'files/' + cand;
+        fileMap.set(full, path);
+        files[path] = b64ToBytes(b64);
+      }
+      return path;
+    });
+
   const extract = (html: string): string =>
-    html.replace(re, (full, mime: string, b64: string) => {
+    extractFiles(html).replace(re, (full, mime: string, b64: string) => {
       if (mime === 'image/svg+xml' && b64.length < 2500) return full;
       let path = imageMap.get(full);
       if (!path) {

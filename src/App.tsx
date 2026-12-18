@@ -4,6 +4,7 @@ import { Dashboard } from './ui/Dashboard';
 import { Editor } from './ui/Editor';
 import { Wizard } from './ui/Wizard';
 import { Toast } from './ui/common';
+import { ConfirmHost } from './ui/confirm';
 
 export function App() {
   const ready = useStore((s) => s.ready);
@@ -19,6 +20,7 @@ export function App() {
     <>
       {view === 'wizard' ? <Wizard /> : view === 'editor' && site ? <Editor /> : <Dashboard />}
       <Toast msg={toast} />
+      <ConfirmHost />
     </>
   );
 }

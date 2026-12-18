@@ -4,6 +4,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { useEffect, useMemo, useState } from 'react';
 import { aiConfigured } from '../lib/ai';
 import { BLOCKS, getBlock } from '../lib/blocks';
+import type { BlockType } from '../types';
 import { BONUS, DESIGN_TIPS, GUIDE, guideProgress, stepDone } from '../lib/guide';
 import { GA_RE } from '../lib/legal';
 import { pageFile, previewBundle } from '../lib/render';
@@ -15,6 +16,7 @@ import { AiRewrite, Inspector } from './Inspector';
 import { Preview } from './Preview';
 import { PublishModal } from './PublishModal';
 import { SettingsModal } from './SettingsModal';
+import { askConfirm, confirmRemovePage, confirmRemoveSection } from './confirm';
 import { ToolsModal } from './Tools';
 import { Field } from './common';
 
@@ -51,7 +53,7 @@ export function Editor() {
       if (t && (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName))) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
-      if (e.key === 'Delete' && selectedId) useStore.getState().removeSection(selectedId);
+      if (e.key === 'Delete' && selectedId) confirmRemoveSection(selectedId);
     };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
@@ -136,11 +138,11 @@ export function Editor() {
   );
 }
 
-function SortableRow({ s, active, onClick }: { s: Section; active: boolean; onClick: () => void }) {
+function SortableRow({ s, active, onClick, dropPos, onDragOver, onDrop }: { s: Section; active: boolean; onClick: () => void; dropPos?: 'before' | 'after' | null; onDragOver?: (e: React.DragEvent<HTMLLIElement>) => void; onDrop?: (e: React.DragEvent<HTMLLIElement>) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: s.id });
   const def = getBlock(s.type);
   return (
-    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }} className={'srow' + (active ? ' on' : '') + (s.props.hidden ? ' hidden' : '')}>
+    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }} onDragOver={onDragOver} onDrop={onDrop} className={'srow' + (dropPos ? ' drop-' + dropPos : '') + (active ? ' on' : '') + (s.props.hidden ? ' hidden' : '')}>
       <button className="grip" {...attributes} {...listeners} aria-label={`Drag ${def.label}`} title="Drag to reorder">⠿</button>
       <button className="srow-main" onClick={onClick}>
         <span className="ic">{def.icon}</span>
@@ -160,6 +162,7 @@ function SectionsPanel({ onEdit, addSignal = 0 }: { onEdit: () => void; addSigna
   const site = useStore((s) => s.site)!;
   const setMeta = useStore((s) => s.setSiteMeta);
   const [adding, setAdding] = useState(false);
+  const [dropAt, setDropAt] = useState<{ id: string; pos: 'before' | 'after' } | null>(null);
   useEffect(() => { if (addSignal > 0) setAdding(true); }, [addSignal]);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const ids = useMemo(() => page.sections.map((s) => s.id), [page.sections]);
@@ -172,10 +175,11 @@ function SectionsPanel({ onEdit, addSignal = 0 }: { onEdit: () => void; addSigna
         <h3>{page.name} sections</h3>
         <button className="btn sm primary" onClick={() => setAdding(!adding)}>{adding ? '✕ Close' : '＋ Add'}</button>
       </div>
+      {adding && <p className="muted small dnd-tip">Click a block to add it, or drag it onto the page preview or the list below.</p>}
       {adding && (
         <div className="block-grid">
           {BLOCKS.map((b) => (
-            <button key={b.type} className="block-card" onClick={() => { add(b.type); setAdding(false); onEdit(); }}>
+            <button key={b.type} className="block-card" draggable onDragStart={(e) => { e.dataTransfer.setData('application/x-ds-block', b.type); e.dataTransfer.setData('text/plain', 'dinisite-block:' + b.type); e.dataTransfer.effectAllowed = 'copy'; }} title="Click to add, or drag onto the page" onClick={() => { add(b.type); setAdding(false); onEdit(); }}>
               <span>{b.icon}</span><b>{b.label}</b><small>{b.desc}</small>
             </button>
           ))}
@@ -183,8 +187,27 @@ function SectionsPanel({ onEdit, addSignal = 0 }: { onEdit: () => void; addSigna
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-          <ul className="slist">
-            {page.sections.map((s) => <SortableRow key={s.id} s={s} active={s.id === selectedId} onClick={() => { select(s.id); onEdit(); }} />)}
+          <ul className="slist" onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropAt(null); }}>
+            {page.sections.map((s, i) => (
+              <SortableRow key={s.id} s={s} active={s.id === selectedId} onClick={() => { select(s.id); onEdit(); }}
+                dropPos={dropAt && dropAt.id === s.id ? dropAt.pos : null}
+                onDragOver={(e) => {
+                  if (!Array.from(e.dataTransfer.types).includes('application/x-ds-block')) return;
+                  e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+                  const r = e.currentTarget.getBoundingClientRect();
+                  setDropAt({ id: s.id, pos: e.clientY < r.top + r.height / 2 ? 'before' : 'after' });
+                }}
+                onDrop={(e) => {
+                  const t = e.dataTransfer.getData('application/x-ds-block') as BlockType;
+                  setDropAt(null);
+                  if (!t || !BLOCKS.some((b) => b.type === t)) return;
+                  e.preventDefault();
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const after = e.clientY >= r.top + r.height / 2;
+                  const prev = after ? s : page.sections[i - 1] || page.sections[0];
+                  add(t, prev?.id ?? null); setAdding(false); onEdit();
+                }} />
+            ))}
           </ul>
         </SortableContext>
       </DndContext>
@@ -235,7 +258,7 @@ function PagesPanel() {
       </div>
       <div className="row-btns2">
         <button className="btn sm ghost" onClick={() => dupPage(page.id)}>⧉ Duplicate page</button>
-        {!isHome && <button className="btn sm ghost danger" onClick={() => confirm('Delete this page?') && removePage(page.id)}>🗑 Delete page</button>}
+        {!isHome && <button className="btn sm ghost danger" onClick={() => confirmRemovePage(page.id)}>🗑 Delete page</button>}
       </div>
     </div>
   );
@@ -277,7 +300,7 @@ function SitePanel({ openSettings }: { openSettings: () => void }) {
       {site.legal?.ga4 && !GA_RE.test(site.legal.ga4) && <p className="warnbox small">That ID does not look right. It should start with G- and be followed by letters and numbers.</p>}
       <div className="row-btns2">
         <button className="btn sm" onClick={() => { addPrivacy(); }}>{site.pages.some((p) => p.legal) ? '📄 Open privacy page' : '📄 Create privacy policy page'}</button>
-        {site.pages.some((p) => p.legal) && <button className="btn sm ghost" onClick={() => { if (confirm('Replace the privacy page text with a fresh version made from your settings? Your edits to that text will be lost.')) refreshPrivacy(); }}>↻ Refresh text</button>}
+        {site.pages.some((p) => p.legal) && <button className="btn sm ghost" onClick={async () => { if (await askConfirm({ title: 'Replace the privacy page text?', body: 'A fresh version will be made from your settings. Your own edits to that text will be lost. You can undo this straight away with Ctrl+Z.', confirmLabel: 'Replace text' })) refreshPrivacy(); }}>↻ Refresh text</button>}
       </div>
       <p className="muted small">The policy is a plain-language template, not legal advice. Read it and have it checked for your business and country.</p>
 

@@ -1,9 +1,11 @@
+import { confirmRemoveSection } from './confirm';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PREVIEW_SHELL, fullCss, pageFile, previewBundle, renderBody } from '../lib/render';
 import { fontsHref } from '../lib/fonts';
 import { useStore } from '../lib/store';
 import { optimizeFile } from '../lib/images';
 import { ghostHtml } from '../lib/guide';
+import { BLOCKS } from '../lib/blocks';
 import type { BlockType } from '../types';
 
 const VW = { desktop: 1280, tablet: 820, mobile: 390 } as const;
@@ -18,6 +20,7 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<'edit' | 'live' | 'compare'>('edit');
   const cmp = useRef<HTMLDivElement>(null);
+  const [insertAt, setInsertAt] = useState<{ before: string | null } | null>(null);
   const [cbox, setCbox] = useState({ w: 900, h: 500 });
   const pickRef = useRef<{ sid: string; path: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -85,6 +88,15 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
       if (m.type === 'ready') setReady(true);
       else if (m.type === 'select') st.select(m.sid);
       else if (m.type === 'addBlock') st.addSection(m.block as BlockType);
+      else if (m.type === 'insertAt') setInsertAt({ before: m.before || null });
+      else if (m.type === 'dropBlock') {
+        if (BLOCKS.some((b) => b.type === m.block)) addAt(m.block as BlockType, m.before || null);
+      } else if (m.type === 'dropMove') st.moveSectionBefore(String(m.sid), m.before || null);
+      else if (m.type === 'dropImage') {
+        if (!m.path || !m.sid) st.notify('Drop the picture right on top of an image.');
+        else if (!(m.file instanceof File) || !m.file.type.startsWith('image/')) st.notify('That file is not a picture. Use a JPG, PNG, WebP or SVG.');
+        else optimizeFile(m.file).then((o) => useStore.getState().setProp(m.sid, m.path, o.dataUrl, false)).catch((e) => useStore.getState().notify(e.message || 'Could not use that image'));
+      }
       else if (m.type === 'edit') {
         const sec = st.curPage()?.sections.find((s) => s.id === m.sid);
         if (!sec) return;
@@ -97,13 +109,28 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
         if (m.act === 'up') st.moveSection(m.sid, -1);
         if (m.act === 'down') st.moveSection(m.sid, 1);
         if (m.act === 'dup') st.duplicateSection(m.sid);
-        if (m.act === 'del') st.removeSection(m.sid);
+        if (m.act === 'del') confirmRemoveSection(m.sid);
         if (m.act === 'ai') onAiSection(m.sid);
       }
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
   }, [onAiSection]);
+
+  useEffect(() => {
+    if (!insertAt) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setInsertAt(null);
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [insertAt]);
+
+  const addAt = (type: BlockType, before: string | null) => {
+    const st = useStore.getState();
+    const list = st.curPage()?.sections || [];
+    const i = before ? list.findIndex((s) => s.id === before) : list.length;
+    const prev = list[(i < 0 ? list.length : i) - 1] || list[0];
+    st.addSection(type, prev ? prev.id : null);
+  };
 
   const onFile = async (f?: File) => {
     const p = pickRef.current;
@@ -152,6 +179,22 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
           </div>
         );
       })()}
+      {insertAt && (
+        <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && setInsertAt(null)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label="Add a section here">
+            <div className="modal-h"><h2>Add a section here</h2><button className="x" onClick={() => setInsertAt(null)} aria-label="Close">✕</button></div>
+            <div className="modal-b">
+              <div className="block-grid">
+                {BLOCKS.map((b) => (
+                  <button key={b.type} className="block-card" onClick={() => { addAt(b.type, insertAt.before); setInsertAt(null); }}>
+                    <span>{b.icon}</span><b>{b.label}</b><small>{b.desc}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       <div className={'canvas ' + (real ? 'real' : device)} ref={wrap} style={compare ? { display: 'none' } : undefined}>
         <div className="canvas-in" style={{ width: outerW, height: box.h }}>
           <iframe ref={frame} title="Site preview" srcDoc={PREVIEW_SHELL} sandbox="allow-scripts allow-same-origin" style={{ ...fr, display: shown === 'edit' ? 'block' : 'none' }} />
