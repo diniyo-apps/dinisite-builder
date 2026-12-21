@@ -41,3 +41,16 @@ export async function fitImage(f: File, replacingBytes = 0): Promise<OptimizedIm
   return o;
 }
 export { dataBytes };
+
+/** A small custom icon: raster images are shrunk to 160 px; SVG is kept as is. Throws a friendly message if it is too big. */
+export async function fitIcon(f: File, replacingBytes = 0): Promise<string> {
+  if (!/^image\/(png|jpeg|webp|svg\+xml|gif)$/.test(f.type)) throw new Error('Please choose a PNG, JPG, WebP or SVG image.');
+  const o = await optimizeFile(f, 160, 0.85);
+  const isSvg = o.dataUrl.startsWith('data:image/svg');
+  const cap = isSvg ? 30 * 1024 : 60 * 1024;
+  if (o.bytes > cap) throw new Error(`That icon is ${Math.round(o.bytes / 1024)} KB. Icons must be under ${isSvg ? 30 : 60} KB. Try a simpler or smaller image.`);
+  if (!/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(o.dataUrl)) throw new Error('That image type is not supported for icons. Use PNG, JPG, WebP or SVG.');
+  const room = roomError(o.bytes, replacingBytes);
+  if (room) throw new Error(room);
+  return o.dataUrl;
+}

@@ -6,6 +6,7 @@ import type { FieldDef, Section } from '../types';
 import { pageFile } from '../lib/render';
 import { askConfirm, confirmRemoveSection } from './confirm';
 import { Field, FilePicker, ImagePicker, Modal } from './common';
+import { IconPicker } from './IconPicker';
 
 function FieldInput({ f, value, onChange }: { f: FieldDef; value: any; onChange: (v: any) => void }) {
   switch (f.type) {
@@ -24,6 +25,8 @@ function FieldInput({ f, value, onChange }: { f: FieldDef; value: any; onChange:
           <i /> <span>{value ? 'On' : 'Off'}</span>
         </label>
       );
+    case 'icon':
+      return <IconPicker value={value || ''} onChange={onChange} />;
     case 'image':
       return <ImagePicker value={value || ''} onChange={onChange} />;
     case 'file':

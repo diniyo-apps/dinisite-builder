@@ -68,7 +68,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--brand);outline-
 .chk{display:flex;gap:8px;align-items:center;font-weight:400;margin:14px 0}.err{color:var(--err);margin:10px 0 0;font-weight:600}
 button{width:100%;padding:12px;border:0;border-radius:12px;background:var(--brand);color:var(--on);font:inherit;font-weight:700;cursor:pointer}
 .help{margin:18px 0 0;color:var(--muted);font-size:.85rem}</style></head><body><main>${body}</main></body></html>`;
-  return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-ds-auth': '1' } });
+  return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-ds-auth': '1', 'x-ds-kind': 'vercel' } });
 }
 
 export default async function middleware(request: Request) {

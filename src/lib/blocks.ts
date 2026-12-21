@@ -1,11 +1,12 @@
 import type { BlockDef, BlockType, FieldDef, Section } from '../types';
+import { EXTRA_ICON_PATHS } from './iconset';
 import { uid } from './util';
 
 export const ICON_NAMES = [
   'star', 'bolt', 'shield', 'heart', 'globe', 'chat', 'chart', 'clock', 'layers', 'sparkles', 'phone', 'mail', 'pin', 'check', 'users',
 ];
 
-export const ICON_PATHS: Record<string, string> = {
+const BASE_ICON_PATHS: Record<string, string> = {
   star: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
   bolt: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
@@ -24,7 +25,8 @@ export const ICON_PATHS: Record<string, string> = {
   users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
 };
 
-const iconOptions = ICON_NAMES.map((v) => ({ value: v, label: v }));
+export const ICON_PATHS: Record<string, string> = { ...BASE_ICON_PATHS, ...EXTRA_ICON_PATHS };
+
 const toneOptions = [
   { value: 'default', label: 'Default' },
   { value: 'soft', label: 'Soft (surface)' },
@@ -80,9 +82,22 @@ export const BLOCKS: BlockDef[] = [
       { key: 'eyebrow', label: 'Small label', type: 'text' },
       { key: 'title', label: 'Title', type: 'text' },
       { key: 'sub', label: 'Intro', type: 'textarea' },
-      { key: 'items', label: 'Items', type: 'list', itemLabel: 'title', newItem: { icon: 'star', title: 'New feature', text: 'Describe it.' }, itemFields: [{ key: 'icon', label: 'Icon', type: 'select', options: iconOptions }, { key: 'title', label: 'Title', type: 'text' }, { key: 'text', label: 'Text', type: 'textarea' }, { key: 'href', label: 'Click opens', type: 'link' }] },
+      { key: 'items', label: 'Items', type: 'list', itemLabel: 'title', newItem: { icon: 'star', title: 'New feature', text: 'Describe it.' }, itemFields: [{ key: 'icon', label: 'Icon', type: 'icon' }, { key: 'title', label: 'Title', type: 'text' }, { key: 'text', label: 'Text', type: 'textarea' }, { key: 'href', label: 'Click opens', type: 'link' }] },
     ],
     defaults: () => ({ variant: 'cards', eyebrow: 'What we do', title: 'Everything you need', sub: 'A short intro to the section.', items: [{ icon: 'bolt', title: 'Fast', text: 'Quick to start and quick to deliver.' }, { icon: 'shield', title: 'Reliable', text: 'Built to last and easy to trust.' }, { icon: 'heart', title: 'Caring', text: 'Friendly people who listen first.' }], anchor: 'features', tone: 'default' }),
+  },
+  {
+    type: 'products', label: 'Product cards', icon: '🛍️', desc: 'Photo or pattern cards for products',
+    fields: [
+      { key: 'eyebrow', label: 'Small label', type: 'text' },
+      { key: 'title', label: 'Title', type: 'text' },
+      { key: 'sub', label: 'Intro', type: 'textarea' },
+      { key: 'style', label: 'Card style', type: 'select', options: [{ value: 'pattern', label: 'Pattern and icon (no photo needed)' }, { value: 'photo', label: 'Photo (falls back to pattern)' }] },
+      { key: 'shape', label: 'Picture shape', type: 'select', options: [{ value: 'rounded', label: 'Rounded card' }, { value: 'arch', label: 'Arch' }, { value: 'circle', label: 'Circle' }] },
+      { key: 'pattern', label: 'Pattern', type: 'select', options: [{ value: 'leaves', label: 'Leaves' }, { value: 'dots', label: 'Dots' }, { value: 'waves', label: 'Waves' }, { value: 'diamonds', label: 'Diamonds' }, { value: 'grid', label: 'Grid' }, { value: 'rays', label: 'Rays' }, { value: 'none', label: 'Plain colour' }] },
+      { key: 'items', label: 'Products', type: 'list', itemLabel: 'title', newItem: { icon: 'spice-jar', tint: 'brand', title: 'New product', text: 'A short line about it.', price: '', image: '', button: 'Enquire', href: '' }, itemFields: [{ key: 'title', label: 'Name', type: 'text' }, { key: 'text', label: 'Short text', type: 'textarea' }, { key: 'price', label: 'Price or note (optional)', type: 'text', hint: 'For example: From Rs. 1,200' }, { key: 'icon', label: 'Icon (shown when there is no photo)', type: 'icon' }, { key: 'image', label: 'Photo (optional)', type: 'image' }, { key: 'tint', label: 'Colour', type: 'select', options: [{ value: 'brand', label: 'Brand colour' }, { value: 'cinnamon', label: 'Cinnamon' }, { value: 'turmeric', label: 'Turmeric' }, { value: 'cardamom', label: 'Cardamom' }, { value: 'pepper', label: 'Pepper' }, { value: 'clove', label: 'Clove' }, { value: 'tea', label: 'Tea' }, { value: 'ocean', label: 'Ocean' }, { value: 'rose', label: 'Rose' }, { value: 'plum', label: 'Plum' }] }, { key: 'button', label: 'Button text', type: 'text' }, { key: 'href', label: 'Button opens (empty = WhatsApp or contact)', type: 'link' }] },
+    ],
+    defaults: () => ({ eyebrow: 'Our products', title: 'Choose your favourite', sub: 'Pure and fresh, packed with care.', style: 'pattern', shape: 'rounded', pattern: 'leaves', items: [{ icon: 'spice-cinnamon', tint: 'cinnamon', title: 'Ceylon cinnamon', text: 'True cinnamon quills with a sweet, delicate aroma.', price: '', image: '', button: 'Enquire', href: '' }, { icon: 'spice-cardamom', tint: 'cardamom', title: 'Green cardamom', text: 'Plump, fragrant pods for tea, sweets and curries.', price: '', image: '', button: 'Enquire', href: '' }, { icon: 'spice-pepper', tint: 'pepper', title: 'Black pepper', text: 'Bold, sharp and freshly packed.', price: '', image: '', button: 'Enquire', href: '' }, { icon: 'spice-giftpack', tint: 'turmeric', title: 'Gift packs', text: 'A curated selection, beautifully boxed.', price: '', image: '', button: 'Enquire', href: '' }], anchor: 'products', tone: 'default' }),
   },
   {
     type: 'bento', label: 'Bento grid', icon: '🧩', desc: 'Modern tile grid',
@@ -90,7 +105,7 @@ export const BLOCKS: BlockDef[] = [
       { key: 'eyebrow', label: 'Small label', type: 'text' },
       { key: 'title', label: 'Title', type: 'text' },
       { key: 'sub', label: 'Intro', type: 'textarea' },
-      { key: 'items', label: 'Tiles', type: 'list', itemLabel: 'title', newItem: { size: 'normal', icon: 'star', title: 'New tile', text: 'Short text.', image: '' }, itemFields: [{ key: 'size', label: 'Size', type: 'select', options: [{ value: 'normal', label: 'Normal' }, { value: 'wide', label: 'Wide' }, { value: 'tall', label: 'Tall' }, { value: 'big', label: 'Big' }] }, { key: 'icon', label: 'Icon', type: 'select', options: iconOptions }, { key: 'title', label: 'Title', type: 'text' }, { key: 'text', label: 'Text', type: 'textarea' }, { key: 'image', label: 'Image (optional)', type: 'image' }, { key: 'href', label: 'Click opens', type: 'link' }] },
+      { key: 'items', label: 'Tiles', type: 'list', itemLabel: 'title', newItem: { size: 'normal', icon: 'star', title: 'New tile', text: 'Short text.', image: '' }, itemFields: [{ key: 'size', label: 'Size', type: 'select', options: [{ value: 'normal', label: 'Normal' }, { value: 'wide', label: 'Wide' }, { value: 'tall', label: 'Tall' }, { value: 'big', label: 'Big' }] }, { key: 'icon', label: 'Icon', type: 'icon' }, { key: 'title', label: 'Title', type: 'text' }, { key: 'text', label: 'Text', type: 'textarea' }, { key: 'image', label: 'Image (optional)', type: 'image' }, { key: 'href', label: 'Click opens', type: 'link' }] },
     ],
     defaults: () => ({ eyebrow: 'Highlights', title: 'Made to stand out', sub: 'A grid of the things that matter most.', items: [{ size: 'big', icon: 'sparkles', title: 'Your main strength', text: 'Use the biggest tile for what you are best at.', image: '' }, { size: 'normal', icon: 'bolt', title: 'Speed', text: 'Fast results.', image: '' }, { size: 'normal', icon: 'shield', title: 'Trust', text: 'Safe and reliable.', image: '' }, { size: 'wide', icon: 'chart', title: 'Results you can measure', text: 'Show proof, numbers or outcomes here.', image: '' }], anchor: 'features', tone: 'default' }),
   },

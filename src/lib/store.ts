@@ -244,7 +244,7 @@ export const useStore = create<Store>((set, get) => {
         }
         // while the build coach is on, place blocks in the recommended page order
         if (site.guide && afterId === undefined) {
-          const RANK: Record<string, number> = { nav: 0, hero: 1, marquee: 1.5, features: 2, bento: 2, about: 3, stats: 3.5, testimonials: 4, pricing: 4.2, gallery: 4.4, faq: 4.6, downloads: 4.7, cta: 4.8, contact: 5, footer: 6 };
+          const RANK: Record<string, number> = { nav: 0, hero: 1, marquee: 1.5, features: 2, products: 2.2, bento: 2, about: 3, stats: 3.5, testimonials: 4, pricing: 4.2, gallery: 4.4, faq: 4.6, downloads: 4.7, cta: 4.8, contact: 5, footer: 6 };
           const r = RANK[type] ?? 4;
           const at = list.findIndex((x) => (RANK[x.type] ?? 4) > r);
           idx = at < 0 ? list.length : at;

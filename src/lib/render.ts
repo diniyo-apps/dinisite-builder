@@ -36,7 +36,10 @@ function fileInfo(v: unknown): { href: string; name: string; kind: string; size:
   return { href: safeUrl(s), name: '', kind: ext, size: '', data: false };
 }
 
+const CUSTOM_ICON = /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+/** A built-in icon name, or a small uploaded image (data URL) as the icon. */
 const icon = (name: string, cls = '') =>
+  CUSTOM_ICON.test(name || '') ? `<img class="icimg${cls ? ' ' + cls : ''}" src="${name}" alt="" width="26" height="26" decoding="async">` :
   `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.star}</svg>`;
 
 const arr = (v: any): any[] => (Array.isArray(v) ? v : []);
@@ -126,6 +129,27 @@ ${p.sub ? `<p class="lead rv"${ed('sub')}>${esc(p.sub)}</p>` : ''}
       ? `<div class="flist">${items.map((it, i) => { const L = cardLink(c, it, `<h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3>`); return `<div class="item rv${L.cls}">${L.badge}<div class="ico">${icon(it.icon)}</div><div>${L.title}<p${ed(`items.${i}.text`)}>${esc(it.text)}</p></div></div>`; }).join('')}</div>`
       : `<div class="grid g3">${items.map((it, i) => { const L = cardLink(c, it, `<h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3>`); return `<article class="card rv${L.cls}">${L.badge}<div class="ico">${icon(it.icon)}</div>${L.title}<p${ed(`items.${i}.text`)}>${esc(it.text)}</p></article>`; }).join('')}</div>`;
     return `<div class="wrap">${head(c, p)}${body}</div>`;
+  },
+
+  products(sec, c) {
+    const p = sec.props, ed = makeEd(c);
+    const pick = (v: any, list: string[], d: string) => (list.includes(v) ? v : d);
+    const style = pick(p.style, ['pattern', 'photo'], 'pattern');
+    const shape = pick(p.shape, ['rounded', 'arch', 'circle'], 'rounded');
+    const pat = pick(p.pattern, ['leaves', 'dots', 'waves', 'diamonds', 'grid', 'rays', 'none'], 'leaves');
+    const wa = String(c.site.brand?.whatsapp || '').replace(/\D/g, '');
+    const items = arr(p.items).map((it, i) => {
+      const tint = pick(it.tint, ['brand', 'cinnamon', 'turmeric', 'cardamom', 'pepper', 'clove', 'tea', 'ocean', 'rose', 'plum'], 'brand');
+      const photo = style === 'photo' && it.image;
+      const media = photo
+        ? `<img src="${esc(it.image)}" alt="${esc(it.title)}" loading="lazy" decoding="async">`
+        : `<span class="pico" aria-hidden="true">${icon(it.icon)}</span>`;
+      const h = String(it.href ?? '').trim();
+      const href = h && h !== '#' ? safeUrl(anchorTo(c, h)) : wa ? `https://wa.me/${wa}?text=${encodeURIComponent('Hi, I would like to enquire about ' + (it.title || 'your products'))}` : safeUrl(anchorTo(c, '#contact'));
+      const ext = /^https?:/.test(href) ? ' rel="noopener"' : '';
+      return `<article class="pcard t-${tint} rv"><div class="pmedia">${media}</div><div class="pbody"><h3${ed(`items.${i}.title`)}>${esc(it.title)}</h3><p${ed(`items.${i}.text`)}>${esc(it.text)}</p><div class="pfoot">${it.price ? `<span class="price"${ed(`items.${i}.price`)}>${esc(it.price)}</span>` : '<span></span>'}<a class="btn btn-primary btn-sm" href="${href}"${ext}${ed(`items.${i}.button`)}>${esc(it.button || 'Enquire')}</a></div></div></article>`;
+    });
+    return `<div class="wrap">${head(c, p)}<div class="pgrid pst-${style} shp-${shape} pat-${pat}">${items.join('')}</div></div>`;
   },
 
   bento(sec, c) {

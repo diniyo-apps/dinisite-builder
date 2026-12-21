@@ -25,9 +25,10 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [locked, setLocked] = useState<boolean | null>(null);
+  const [vercelLogin, setVercelLogin] = useState(false);
   useEffect(() => {
     let live = true;
-    fetch('/__status', { cache: 'no-store' }).then((r) => { if (live) setLocked(r.headers.get('x-ds-auth') === '1'); }).catch(() => { if (live) setLocked(false); });
+    fetch('/__status', { cache: 'no-store' }).then((r) => { if (live) { setLocked(r.headers.get('x-ds-auth') === '1'); setVercelLogin(r.headers.get('x-ds-kind') === 'vercel'); } }).catch(() => { if (live) setLocked(false); });
     return () => { live = false; };
   }, []);
   const sync = useSync();
@@ -139,13 +140,20 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         <div className="sec-box" aria-label="Security">
           <b>🔒 Security</b>
           {locked ? (
-            <>
-              <small>Login is on. Your password is kept safely in your Vercel settings, never in this browser.</small>
-              <small>To change or recover it, follow LOGIN.md in your project files.</small>
-              <a className="btn sm" href="/__logout">Sign out</a>
-            </>
+            vercelLogin ? (
+              <>
+                <small>Login is on. Your password is kept safely in your Vercel settings, never in this browser.</small>
+                <small>To change or recover it, follow LOGIN.md in your project files.</small>
+                <a className="btn sm" href="/__logout">Sign out</a>
+              </>
+            ) : (
+              <>
+                <small>Login is on. Your own server (Nginx) asks for the password, and it is never kept in this browser.</small>
+                <small>To change it, run this on your VM: sudo htpasswd /etc/nginx/.dinibuilder.htpasswd YOURNAME</small>
+              </>
+            )
           ) : (
-            <small>Login is off. To switch it on, follow LOGIN.md in your project files (about 10 minutes).</small>
+            <small>Login is off on this address. On Vercel, follow LOGIN.md to switch it on. On your VM, the setup script adds an Nginx login for you.</small>
           )}
         </div>
       )}

@@ -1,6 +1,6 @@
 #!/bin/bash
 # dini - one-word helper for the Oracle VM (phone friendly). Install: /usr/local/bin/dini
-VER="2.2"
+VER="2.3"
 NGX=${NGX:-/etc/nginx/sites-enabled}
 LE=${LE:-/etc/letsencrypt/live}
 LOGD=${LOGD:-/var/log/nginx}
@@ -152,6 +152,32 @@ backup(){
   echo "It holds your certificate keys and login hash: keep it private (no WhatsApp or email)."
 }
 
+zips(){
+  d=$HOME
+  case "$1" in
+  ""|list)
+    echo "== ZIP files in your home folder"
+    n=$(find "$d" -maxdepth 1 -type f -iname '*.zip' | wc -l)
+    [ "$n" -gt 0 ] || { echo "  none"; return; }
+    find "$d" -maxdepth 1 -type f -iname '*.zip' -printf '%TY-%Tm-%Td\t%s\t%f\n' | sort | awk -F'\t' '{printf "  %s  %6.1f MB  %s\n",$1,$2/1048576,$3}'
+    echo "  Total: $n file(s). Live sites keep their own copy, so old ZIPs are safe to remove."
+    echo "  Remove old ones: dini zips clean [DAYS]   (default 7 days)";;
+  clean)
+    days=${2:-7}
+    case $days in ''|*[!0-9]*) echo "Days must be a number. Example: dini zips clean 14"; return 1;; esac
+    list=$(find "$d" -maxdepth 1 -type f -iname '*.zip' -mtime +"$days" -printf '%f\n' | sort)
+    [ -n "$list" ] || { echo "No ZIP files older than $days days."; return; }
+    echo "These ZIP files are older than $days days and will be deleted:"
+    echo "$list" | sed 's/^/  - /'
+    echo "Your live sites are not touched."
+    confirm "" yes || return
+    find "$d" -maxdepth 1 -type f -iname '*.zip' -mtime +"$days" -delete
+    echo "Done. Deleted $(echo "$list" | wc -l) file(s)."
+    df -h / | awk 'NR==2{print "Disk: "$5" used, "$4" free"}';;
+  *) echo "Usage: dini zips [list|clean [DAYS]]";;
+  esac
+}
+
 sync_cmd(){
   D=${SYNC_DIR:-/var/lib/dinisync}
   case "$1" in
@@ -235,6 +261,8 @@ CHECK
   disk              Free space and the biggest folders
 FIX
   fix               Reopen ports 80/443/8000, restart Nginx, then run status
+FILES
+  zips [clean [DAYS]]         List old site ZIPs in your home folder, or delete those older than DAYS (default 7)
 DEVICE SYNC
   sync [status|clean|limits|install|fix]   Check, free space, set limits, install or restart sync
 SITES
@@ -262,6 +290,7 @@ H
   certs) echo "dini certs [test] - days left on each certificate and whether auto-renew is on. With 'test' it runs a safe renewal rehearsal." ;;
   security) echo "dini security - who is logged in, last logins, failed SSH attempts in 24 hours, whether SSH passwords are off, open ports. Changes nothing." ;;
   disk) echo "dini disk - free space and the biggest folders. Changes nothing." ;;
+  zips) echo "dini zips - lists the site ZIP files in your home folder with size and date. 'dini zips clean 14' deletes the ones older than 14 days after showing the list and asking you to type yes. Live sites are never touched." ;;
   sync) echo "dini sync - shows if project sync is running, how many projects it holds and the newest saves. 'dini sync install' sets it up (after dini update). 'dini sync clean' frees server space (asks first). 'dini sync limits' shows or sets the limits. 'dini sync fix' restarts it." ;;
   sites) echo "dini sites - lists the sites hosted on this VM." ;;
   add) echo "dini add DOMAIN ZIP - hosts a website ZIP on a domain (gets the HTTPS certificate too). Run again with a new ZIP to update it. Example: dini add rison1.duckdns.org ~/rison-website.zip" ;;
@@ -302,6 +331,7 @@ case "$cmd" in
   certs) certs "$1";;
   security) security;;
   disk) disk;;
+  zips) zips "$@";;
   sync) sync_cmd "$@";;
   sites) bash "$HOME/add-site.sh" list;;
   add|remove) bash "$HOME/add-site.sh" "$cmd" "$@";;
