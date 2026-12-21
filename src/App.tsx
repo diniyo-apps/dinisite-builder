@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { startSync } from './lib/sync';
 import { useStore } from './lib/store';
 import { Dashboard } from './ui/Dashboard';
 import { Editor } from './ui/Editor';
@@ -14,6 +15,7 @@ export function App() {
   const init = useStore((s) => s.init);
 
   useEffect(() => { init(); }, [init]);
+  useEffect(() => { if (ready) startSync(); }, [ready]);
 
   if (!ready) return <div className="boot">Loading…</div>;
   return (

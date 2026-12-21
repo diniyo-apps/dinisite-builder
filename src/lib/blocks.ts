@@ -154,7 +154,7 @@ export const BLOCKS: BlockDef[] = [
       { key: 'eyebrow', label: 'Small label', type: 'text' },
       { key: 'title', label: 'Title', type: 'text' },
       { key: 'sub', label: 'Intro text', type: 'textarea' },
-      { key: 'items', label: 'Files', type: 'list', itemLabel: 'title', newItem: { title: 'New download', text: 'What is inside this file.', file: '' }, itemFields: [{ key: 'title', label: 'Title', type: 'text' }, { key: 'text', label: 'Short description', type: 'textarea' }, { key: 'file', label: 'File (upload) or link', type: 'file', hint: 'PDF, Word, Excel, PowerPoint, ZIP, CSV, images. Up to 8 MB. Or paste a link (Google Drive, Dropbox…).' }, { key: 'button', label: 'Button text', type: 'text' }] },
+      { key: 'items', label: 'Files', type: 'list', itemLabel: 'title', newItem: { title: 'New download', text: 'What is inside this file.', file: '' }, itemFields: [{ key: 'title', label: 'Title', type: 'text' }, { key: 'text', label: 'Short description', type: 'textarea' }, { key: 'file', label: 'File (upload) or link', type: 'file', hint: 'PDF, Word, Excel, PowerPoint, ZIP, CSV, images. Size limit is set in Settings (4 MB by default). Or paste a link (Google Drive, Dropbox…).' }, { key: 'button', label: 'Button text', type: 'text' }] },
     ],
     defaults: () => ({ eyebrow: 'Downloads', title: 'Download our catalog', sub: 'Brochures, price lists and product catalogs. Free to download.', items: [{ title: 'Product catalog', text: 'Our full range with details and photos.', file: '', button: 'Download' }, { title: 'Price list', text: 'Current prices and minimum orders.', file: '', button: 'Download' }], anchor: 'downloads', tone: 'default' }),
   },

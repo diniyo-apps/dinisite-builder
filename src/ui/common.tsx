@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { optimizeFile } from '../lib/images';
+import { dataBytes } from '../lib/images';
+import { fitImage, fmtMb, getCap, mbBytes, roomError } from '../lib/limits';
 import { askConfirm } from './confirm';
 
 export function Modal({ title, onClose, children, wide, footer }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; footer?: ReactNode }) {
@@ -54,7 +55,7 @@ export function ImagePicker({ value, onChange }: { value: string; onChange: (v: 
     if (!f) return;
     setBusy(true); setErr('');
     try {
-      const o = await optimizeFile(f);
+      const o = await fitImage(f, value.startsWith('data:') ? dataBytes(value) : 0);
       onChange(o.dataUrl);
     } catch (e: any) {
       setErr(e.message);
@@ -83,7 +84,6 @@ export function ImagePicker({ value, onChange }: { value: string; onChange: (v: 
   );
 }
 
-const MAX_FILE = 8 * 1024 * 1024;
 const readB64 = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error('Could not read that file')); r.readAsDataURL(f); });
 
 /** Upload a document (stored inside the project as a data URL with its name) or paste a link. */
@@ -99,7 +99,8 @@ export function FilePicker({ value, onChange }: { value: string; onChange: (v: s
   const pick = async (f?: File) => {
     if (!f) return;
     setErr('');
-    if (f.size > MAX_FILE) { setErr('That file is over 8 MB. Upload it to Google Drive or Dropbox and paste the link instead.'); return; }
+    if (f.size > mbBytes(getCap('maxFileMb'))) { setErr(`That file is ${fmtMb(f.size)}. The limit is ${getCap('maxFileMb')} MB. Upload it to Google Drive or Dropbox and paste the link instead, or raise the limit in Settings.`); return; }
+    { const room = roomError(Math.round(f.size * 1.34), isData ? Math.round((value.length * 3) / 4) : 0); if (room) { setErr(room); return; } }
     if (/\.(html?|svg|xml|js|exe|bat|sh)$/i.test(f.name) || /html|svg|xml|javascript/.test(f.type)) { setErr('This file type is not allowed. Use PDF, Office files, ZIP, CSV, TXT or images.'); return; }
     setBusy(true);
     try {

@@ -10,6 +10,7 @@ import { GA_RE } from '../lib/legal';
 import { pageFile, previewBundle } from '../lib/render';
 import { supabaseReady } from '../lib/storage';
 import { useStore } from '../lib/store';
+import { SyncChip } from './SyncChip';
 import type { Section } from '../types';
 import { DesignPanel } from './DesignPanel';
 import { AiRewrite, Inspector } from './Inspector';
@@ -73,6 +74,7 @@ export function Editor() {
         <button className="btn ghost sm" onClick={closeSite} title="Back to projects" aria-label="Back to projects">←<span className="hide-s"> Projects</span></button>
         <input className="site-name" value={site.name} onChange={(e) => useStore.getState().setSiteMeta({ name: e.target.value })} aria-label="Project name" />
         <span className="save">{saving ? '☁ Syncing…' : '✓ Saved'}</span>
+        <SyncChip />
         <div className="spacer" />
         <div className="seg sm devs" aria-label="Preview size">
           {([['desktop', '🖥'], ['tablet', '📱'], ['mobile', '📲']] as const).map(([d, ic]) => (

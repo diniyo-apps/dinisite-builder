@@ -32,6 +32,9 @@ export const DEFAULT_SETTINGS: Settings = {
   githubRepo: '',
   vercelToken: '',
   vercelProject: '',
+  maxImageMb: 1,
+  maxFileMb: 4,
+  maxProjectMb: 15,
 };
 
 export function loadSettings(): Settings {

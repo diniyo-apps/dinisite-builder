@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { getBusiness } from '../lib/presets';
 import { supabasePull, supabaseReady } from '../lib/storage';
 import { useStore } from '../lib/store';
+import { useSync } from '../lib/sync';
+import { SyncChip } from './SyncChip';
 import { download } from '../lib/util';
 import type { Site } from '../types';
 import { SettingsModal } from './SettingsModal';
@@ -18,6 +20,7 @@ export function Dashboard() {
   const mergeRemote = useStore((s) => s.mergeRemote);
   const settings = useStore((s) => s.settings);
   const notify = useStore((s) => s.notify);
+  const syncOn = useSync((s) => s.available && s.enabled);
   const [q, setQ] = useState('');
   const [showSettings, setShowSettings] = useState(false);
   const [showTpl, setShowTpl] = useState(false);
@@ -51,6 +54,7 @@ export function Dashboard() {
       <header className="dash-h">
         <div className="logo"><span className="logo-m">D</span> DiniSite <small>Builder</small></div>
         <div className="dash-a">
+          <SyncChip />
           {supabaseReady(settings) && <button className="btn ghost" onClick={pull}>☁ Pull from Supabase</button>}
           <button className="btn ghost" onClick={() => file.current?.click()}>⇪ Import</button>
           <input ref={file} type="file" accept=".json,.dinisite" hidden onChange={(e) => { onImport(e.target.files?.[0]); e.target.value = ''; }} />
@@ -111,7 +115,7 @@ export function Dashboard() {
         )}
       </section>
 
-      <footer className="dash-f">DiniSite Builder · by Diniyo Apps · your projects stay in this browser unless you turn on Supabase.</footer>
+      <footer className="dash-f">DiniSite Builder · by Diniyo Apps · {syncOn ? 'your projects sync between your devices through your own server.' : 'your projects stay in this browser unless you turn on Supabase.'}</footer>
       {showTpl && <TemplatesModal onClose={() => setShowTpl(false)} />}
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </div>

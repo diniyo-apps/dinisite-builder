@@ -68,11 +68,14 @@ interface Store {
   duplicatePage(id: string): void;
 }
 
+/** Lets the sync engine listen to the store without importing it back (avoids a circular import). */
+export const syncHooks: { saved?: () => void; deleted?: (id: string) => void; closed?: () => void } = {};
+
 let lastKey = '';
 let lastAt = 0;
 
 const persist = debounce((s: Site, settings: Settings, setSaving: (b: boolean) => void, onErr: (m: string) => void) => {
-  saveSiteLocal(s).catch(() => onErr('Could not save locally (browser storage full?)'));
+  saveSiteLocal(s).then(() => syncHooks.saved?.(), () => onErr('Could not save locally (browser storage full?)'));
   if (s.storage === 'supabase' && supabaseReady(settings)) {
     setSaving(true);
     supabasePush(settings, s)
@@ -144,6 +147,7 @@ export const useStore = create<Store>((set, get) => {
       saveSiteLocal(s);
       set({ sites: [s, ...get().sites], site: s, pageId: s.pages[0].id, selectedId: null, past: [], future: [], view: 'editor' });
       lastKey = '';
+      syncHooks.saved?.();
     },
     openSite(id) {
       const s = get().sites.find((x) => x.id === id);
@@ -153,12 +157,14 @@ export const useStore = create<Store>((set, get) => {
     },
     closeSite() {
       set({ site: null, view: 'dashboard', selectedId: null });
+      syncHooks.closed?.();
     },
     deleteSite(id) {
       const s = get().sites.find((x) => x.id === id);
       deleteSiteLocal(id);
       if (s?.storage === 'supabase' && supabaseReady(get().settings)) supabaseDelete(get().settings, id).catch(() => {});
       set({ sites: get().sites.filter((x) => x.id !== id) });
+      syncHooks.deleted?.(id);
     },
     duplicateSite(id, asTemplate) {
       const s = get().sites.find((x) => x.id === id);
@@ -170,11 +176,13 @@ export const useStore = create<Store>((set, get) => {
       copy.createdAt = copy.updatedAt = Date.now();
       saveSiteLocal(copy);
       set({ sites: [copy, ...get().sites] });
+      syncHooks.saved?.();
     },
     importSite(s) {
       const copy: Site = { ...s, id: get().sites.some((x) => x.id === s.id) ? uid('site') : s.id, updatedAt: Date.now() };
       saveSiteLocal(copy);
       set({ sites: [copy, ...get().sites] });
+      syncHooks.saved?.();
     },
     mergeRemote(remote) {
       const local = get().sites;
@@ -193,7 +201,7 @@ export const useStore = create<Store>((set, get) => {
     undo() {
       const { past, site, future } = get();
       if (!past.length || !site) return;
-      const prev = past[past.length - 1];
+      const prev: Site = { ...past[past.length - 1], updatedAt: Date.now() };
       lastKey = '';
       set({ site: prev, past: past.slice(0, -1), future: [site, ...future], sites: get().sites.map((s) => (s.id === prev.id ? prev : s)) });
       persist(prev, get().settings, (b) => set({ saving: b }), (m) => get().notify(m));
@@ -202,7 +210,7 @@ export const useStore = create<Store>((set, get) => {
     redo() {
       const { future, site, past } = get();
       if (!future.length || !site) return;
-      const nxt = future[0];
+      const nxt: Site = { ...future[0], updatedAt: Date.now() };
       lastKey = '';
       set({ site: nxt, future: future.slice(1), past: [...past, site], sites: get().sites.map((s) => (s.id === nxt.id ? nxt : s)) });
       persist(nxt, get().settings, (b) => set({ saving: b }), (m) => get().notify(m));

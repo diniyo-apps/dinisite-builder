@@ -1,9 +1,22 @@
 import { COPYRIGHT_LINE, VERSION_LINE } from '../lib/about';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { testAI } from '../lib/ai';
 import { SUPABASE_SQL, supabasePull, supabaseReady } from '../lib/storage';
 import { useStore } from '../lib/store';
+import { setSyncEnabled, syncNow, useSync } from '../lib/sync';
+import { clampLimit, LIMIT_RANGE, type LimitKey } from '../lib/limits';
 import { CopyBtn, Field, Modal } from './common';
+import { SyncSpace } from './SyncSpace';
+
+function LimitInput({ k, label, value, onSave }: { k: LimitKey; label: string; value: number; onSave: (v: number) => void }) {
+  const [t, setT] = useState(String(value));
+  useEffect(() => setT(String(value)), [value]);
+  return (
+    <label className="numrow"><span>{label}</span>
+      <input type="number" inputMode="decimal" step="0.5" min={LIMIT_RANGE[k][0]} max={LIMIT_RANGE[k][1]} value={t} onChange={(e) => setT(e.target.value)} onBlur={() => { const v = clampLimit(k, t); setT(String(v)); onSave(v); }} />
+    </label>
+  );
+}
 
 export function SettingsModal({ onClose }: { onClose: () => void }) {
   const settings = useStore((s) => s.settings);
@@ -11,6 +24,13 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<'ai' | 'db' | 'publish'>('ai');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [locked, setLocked] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch('/__status', { cache: 'no-store' }).then((r) => { if (live) setLocked(r.headers.get('x-ds-auth') === '1'); }).catch(() => { if (live) setLocked(false); });
+    return () => { live = false; };
+  }, []);
+  const sync = useSync();
   const set = (p: Partial<typeof settings>) => update(p);
 
   const test = async () => {
@@ -91,6 +111,44 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         </>
       )}
       {msg && <p className={msg.startsWith('✓') ? 'okbox' : 'errbox'}>{msg}</p>}
+      <div className="sec-box" aria-label="Size limits">
+        <b>📏 Size limits</b>
+        <small>Keeps your projects light, so the builder and your server stay fast. Pictures are shrunk to fit first. A file over the limit is refused with a clear message.</small>
+        <LimitInput k="maxImageMb" label="Biggest picture (MB)" value={settings.maxImageMb} onSave={(v) => set({ maxImageMb: v })} />
+        <LimitInput k="maxFileMb" label="Biggest PDF or file (MB)" value={settings.maxFileMb} onSave={(v) => set({ maxFileMb: v })} />
+        <LimitInput k="maxProjectMb" label="Biggest whole project (MB)" value={settings.maxProjectMb} onSave={(v) => set({ maxProjectMb: v })} />
+        <small>These limits apply on this device. Projects that are already bigger keep working, but they will not sync.</small>
+      </div>
+      {sync.available && (
+        <div className="sec-box" aria-label="Sync">
+          <b>☁ Sync between devices</b>
+          <label className="chk"><input type="checkbox" checked={sync.enabled} onChange={(e) => setSyncEnabled(e.target.checked)} /> Keep my projects in sync on this device</label>
+          <small>
+            {!sync.enabled ? 'Sync is off on this device. Your projects stay here only.'
+              : sync.mode === 'offline' || sync.mode === 'error' ? sync.msg
+              : sync.waiting ? `${sync.waiting} open project(s) have newer changes from another device. Close the project to load them.`
+              : sync.mode === 'syncing' ? 'Syncing…'
+              : sync.last ? 'Up to date. Last synced ' + new Date(sync.last).toLocaleTimeString() + '.' : 'Up to date.'}
+          </small>
+          <small>Projects are saved on your own server. API keys, tokens and settings are never synced. If two devices change the same project, the newest is kept and the other is saved as a copy.</small>
+          <button className="btn sm" onClick={() => syncNow()} disabled={!sync.enabled || sync.mode === 'syncing'}>Sync now</button>
+          <SyncSpace />
+        </div>
+      )}
+      {locked !== null && (
+        <div className="sec-box" aria-label="Security">
+          <b>🔒 Security</b>
+          {locked ? (
+            <>
+              <small>Login is on. Your password is kept safely in your Vercel settings, never in this browser.</small>
+              <small>To change or recover it, follow LOGIN.md in your project files.</small>
+              <a className="btn sm" href="/__logout">Sign out</a>
+            </>
+          ) : (
+            <small>Login is off. To switch it on, follow LOGIN.md in your project files (about 10 minutes).</small>
+          )}
+        </div>
+      )}
       <div className="about-box" aria-label="About">
         <b>DiniSite Builder</b>
         <div className="about-ver"><span>{VERSION_LINE}</span><CopyBtn text={VERSION_LINE} label="Copy" /></div>

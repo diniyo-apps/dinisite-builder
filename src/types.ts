@@ -101,6 +101,9 @@ export interface Settings {
   githubRepo: string; // owner/repo
   vercelToken: string;
   vercelProject: string;
+  maxImageMb: number; // biggest picture kept in a project (after optimising)
+  maxFileMb: number; // biggest PDF/Office file kept in a project
+  maxProjectMb: number; // biggest whole project (also the sync limit)
 }
 
 export interface Copy {

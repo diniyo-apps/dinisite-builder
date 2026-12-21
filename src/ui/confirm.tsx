@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
 import { getBlock } from '../lib/blocks';
+import { useSync } from '../lib/sync';
 
 export interface ConfirmOpts { title: string; body?: string; confirmLabel?: string; danger?: boolean }
 type Pending = ConfirmOpts & { resolve: (ok: boolean) => void };
@@ -37,7 +38,12 @@ export async function confirmRemovePage(id: string) {
 }
 
 export async function confirmDeleteSite(id: string, name: string) {
-  if (await askConfirm({ title: `Delete the project "${name}"?`, body: 'The whole website and all its pages will be removed from this browser. This cannot be undone. Tip: use ⇩ to save a backup file first.', confirmLabel: 'Delete project', danger: true })) useStore.getState().deleteSite(id);
+  const sy = useSync.getState();
+  const synced = sy.available && sy.enabled;
+  const body = synced
+    ? 'The whole website and all its pages will be removed from this device AND from your other devices that sync with your server. Tip: use ⇩ to save a backup file first.'
+    : 'The whole website and all its pages will be removed from this browser. This cannot be undone. Tip: use ⇩ to save a backup file first.';
+  if (await askConfirm({ title: `Delete the project "${name}"?`, body, confirmLabel: 'Delete project', danger: true })) useStore.getState().deleteSite(id);
 }
 
 export function ConfirmHost() {
