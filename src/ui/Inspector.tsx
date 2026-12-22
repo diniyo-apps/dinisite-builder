@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { aiConfigured, aiRewriteSection } from '../lib/ai';
-import { COMMON_FIELDS, getBlock } from '../lib/blocks';
+import { CARD_TYPES, COMMON_FIELDS, LOOK_LITE_ITEMS, LOOK_MAX_BLUR, LOOK_MAX_CLEAR, LOOK_OPTIONS, getBlock } from '../lib/blocks';
 import { useStore } from '../lib/store';
 import type { FieldDef, Section } from '../types';
 import { pageFile } from '../lib/render';
@@ -136,6 +136,7 @@ export function Inspector({ section }: { section: Section }) {
           <FieldInput f={f} value={section.props[f.key]} onChange={(v) => setProp(section.id, f.key, v)} />
         </Field>
       ))}
+      {CARD_TYPES.includes(section.type) && <CardLook section={section} />}
       <button className="adv" onClick={() => setAdv(!adv)}>{adv ? '▾' : '▸'} Advanced</button>
       {adv && COMMON_FIELDS.map((f) => (
         <Field key={f.key} label={f.label}>
@@ -178,5 +179,38 @@ export function AiRewrite({ section, onClose, configured }: { section: Section; 
       <Field label="Or tell the AI what you want"><textarea rows={3} value={inst} onChange={(e) => setInst(e.target.value)} /></Field>
       {err && <p className="errbox">{err}</p>}
     </Modal>
+  );
+}
+
+function CardLook({ section }: { section: Section }) {
+  const setProp = useStore((s) => s.setProp);
+  const p = section.props;
+  const look: string = p.look || '';
+  const fx = look === 'glass' || look === 'frosted';
+  const clear = Number.isFinite(Number(p.clear)) && p.clear !== undefined && p.clear !== '' ? Number(p.clear) : look === 'glass' ? 50 : 20;
+  const blur = Number.isFinite(Number(p.blur)) && p.blur !== undefined && p.blur !== '' ? Number(p.blur) : 12;
+  const count = (Array.isArray(p.items) ? p.items.length : 0) + (Array.isArray(p.plans) ? p.plans.length : 0);
+  return (
+    <div className="cardlook">
+      <Field label="Card look" hint="Glass and Frosted need something behind the cards, so a soft colour glow is added automatically.">
+        <select value={look} onChange={(e) => setProp(section.id, 'look', e.target.value)} aria-label="Card look">
+          {LOOK_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </Field>
+      {fx && (
+        <>
+          <label className="rng">
+            <span>See-through <b>{clear}%</b></span>
+            <input type="range" min={0} max={LOOK_MAX_CLEAR} step={5} value={clear} aria-label="See-through amount" onChange={(e) => setProp(section.id, 'clear', Number(e.target.value))} />
+          </label>
+          <label className="rng">
+            <span>Blur <b>{blur}px</b></span>
+            <input type="range" min={0} max={LOOK_MAX_BLUR} step={1} value={blur} aria-label="Blur amount" onChange={(e) => setProp(section.id, 'blur', Number(e.target.value))} />
+          </label>
+          {count > LOOK_LITE_ITEMS && <p className="tip">This section has many cards, so blur is switched off to keep the page fast. See-through still works.</p>}
+          <p className="tip">Tip: on phones, blur is limited to 8px to keep scrolling smooth.</p>
+        </>
+      )}
+    </div>
   );
 }

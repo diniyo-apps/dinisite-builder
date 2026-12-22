@@ -40,6 +40,19 @@ export const COMMON_FIELDS: FieldDef[] = [
   { key: 'tone', label: 'Background tone', type: 'select', options: toneOptions },
 ];
 
+/** Sections that show cards and get the "Card look" box. */
+export const CARD_TYPES = ['features', 'products', 'bento', 'pricing', 'testimonials', 'faq', 'downloads'];
+export const LOOK_OPTIONS = [
+  { value: '', label: 'Solid (default)' },
+  { value: 'glass', label: 'Glass (see-through + blur)' },
+  { value: 'frosted', label: 'Frosted (milky glass)' },
+  { value: 'outline', label: 'Outline only' },
+  { value: 'soft', label: 'Soft shadow, no border' },
+];
+export const LOOK_MAX_BLUR = 20; // performance cap
+export const LOOK_MAX_CLEAR = 80; // keeps text readable
+export const LOOK_LITE_ITEMS = 12; // more cards than this: blur is switched off
+
 const ph = ''; // empty image = built-in gradient placeholder
 
 export const BLOCKS: BlockDef[] = [
@@ -92,10 +105,9 @@ export const BLOCKS: BlockDef[] = [
       { key: 'eyebrow', label: 'Small label', type: 'text' },
       { key: 'title', label: 'Title', type: 'text' },
       { key: 'sub', label: 'Intro', type: 'textarea' },
-      { key: 'style', label: 'Card style', type: 'select', options: [{ value: 'pattern', label: 'Pattern and icon (no photo needed)' }, { value: 'photo', label: 'Photo (falls back to pattern)' }] },
       { key: 'shape', label: 'Picture shape', type: 'select', options: [{ value: 'rounded', label: 'Rounded card' }, { value: 'arch', label: 'Arch' }, { value: 'circle', label: 'Circle' }] },
       { key: 'pattern', label: 'Pattern', type: 'select', options: [{ value: 'leaves', label: 'Leaves' }, { value: 'dots', label: 'Dots' }, { value: 'waves', label: 'Waves' }, { value: 'diamonds', label: 'Diamonds' }, { value: 'grid', label: 'Grid' }, { value: 'rays', label: 'Rays' }, { value: 'none', label: 'Plain colour' }] },
-      { key: 'items', label: 'Products', type: 'list', itemLabel: 'title', newItem: { icon: 'spice-jar', tint: 'brand', title: 'New product', text: 'A short line about it.', price: '', image: '', button: 'Enquire', href: '' }, itemFields: [{ key: 'title', label: 'Name', type: 'text' }, { key: 'text', label: 'Short text', type: 'textarea' }, { key: 'price', label: 'Price or note (optional)', type: 'text', hint: 'For example: From Rs. 1,200' }, { key: 'icon', label: 'Icon (shown when there is no photo)', type: 'icon' }, { key: 'image', label: 'Photo (optional)', type: 'image' }, { key: 'tint', label: 'Colour', type: 'select', options: [{ value: 'brand', label: 'Brand colour' }, { value: 'cinnamon', label: 'Cinnamon' }, { value: 'turmeric', label: 'Turmeric' }, { value: 'cardamom', label: 'Cardamom' }, { value: 'pepper', label: 'Pepper' }, { value: 'clove', label: 'Clove' }, { value: 'tea', label: 'Tea' }, { value: 'ocean', label: 'Ocean' }, { value: 'rose', label: 'Rose' }, { value: 'plum', label: 'Plum' }] }, { key: 'button', label: 'Button text', type: 'text' }, { key: 'href', label: 'Button opens (empty = WhatsApp or contact)', type: 'link' }] },
+      { key: 'items', label: 'Products', type: 'list', itemLabel: 'title', newItem: { icon: 'spice-jar', tint: 'brand', title: 'New product', text: 'A short line about it.', price: '', image: '', button: 'Enquire', href: '' }, itemFields: [{ key: 'title', label: 'Name', type: 'text' }, { key: 'text', label: 'Short text', type: 'textarea' }, { key: 'price', label: 'Price or note (optional)', type: 'text', hint: 'For example: From Rs. 1,200' }, { key: 'icon', label: 'Icon (shown when there is no photo)', type: 'icon' }, { key: 'image', label: 'Photo (optional, replaces the icon)', type: 'image' }, { key: 'tint', label: 'Colour', type: 'select', options: [{ value: 'brand', label: 'Brand colour' }, { value: 'cinnamon', label: 'Cinnamon' }, { value: 'turmeric', label: 'Turmeric' }, { value: 'cardamom', label: 'Cardamom' }, { value: 'pepper', label: 'Pepper' }, { value: 'clove', label: 'Clove' }, { value: 'tea', label: 'Tea' }, { value: 'ocean', label: 'Ocean' }, { value: 'rose', label: 'Rose' }, { value: 'plum', label: 'Plum' }] }, { key: 'button', label: 'Button text', type: 'text' }, { key: 'href', label: 'Button opens (empty = WhatsApp or contact)', type: 'link' }] },
     ],
     defaults: () => ({ eyebrow: 'Our products', title: 'Choose your favourite', sub: 'Pure and fresh, packed with care.', style: 'pattern', shape: 'rounded', pattern: 'leaves', items: [{ icon: 'spice-cinnamon', tint: 'cinnamon', title: 'Ceylon cinnamon', text: 'True cinnamon quills with a sweet, delicate aroma.', price: '', image: '', button: 'Enquire', href: '' }, { icon: 'spice-cardamom', tint: 'cardamom', title: 'Green cardamom', text: 'Plump, fragrant pods for tea, sweets and curries.', price: '', image: '', button: 'Enquire', href: '' }, { icon: 'spice-pepper', tint: 'pepper', title: 'Black pepper', text: 'Bold, sharp and freshly packed.', price: '', image: '', button: 'Enquire', href: '' }, { icon: 'spice-giftpack', tint: 'turmeric', title: 'Gift packs', text: 'A curated selection, beautifully boxed.', price: '', image: '', button: 'Enquire', href: '' }], anchor: 'products', tone: 'default' }),
   },

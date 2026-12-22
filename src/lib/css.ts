@@ -147,6 +147,18 @@ a{color:inherit}
 @media (max-width:560px){.pgrid{grid-template-columns:1fr}}
 html[data-style=bold] .pcard{border:2px solid var(--text);box-shadow:6px 6px 0 var(--text)}
 html[data-style=editorial] .pcard{border-radius:2px;box-shadow:none}
+/* card looks: glass, frosted, outline, soft (per section; blur is capped and switched off on long lists) */
+.look-glass,.look-frosted{--gbm:var(--gb,12px)}
+.look-glass:not(.tone-soft):not(.tone-brand):not(.tone-dark),.look-frosted:not(.tone-soft):not(.tone-brand):not(.tone-dark){background-image:radial-gradient(520px 320px at 12% 18%,color-mix(in srgb,var(--primary) 22%,transparent),transparent 70%),radial-gradient(480px 300px at 88% 82%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 70%)}
+.look-glass :is(.card,.tile,.pcard,.faq details,.faq .qa):not(.hl),.look-frosted :is(.card,.tile,.pcard,.faq details,.faq .qa):not(.hl){background:color-mix(in srgb,var(--surface) var(--ga,50%),transparent);-webkit-backdrop-filter:blur(var(--gbm)) saturate(1.25);backdrop-filter:blur(var(--gbm)) saturate(1.25);border:1px solid color-mix(in srgb,var(--text) 14%,transparent);box-shadow:0 8px 28px color-mix(in srgb,var(--text) 8%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 35%,transparent)}
+.look-frosted :is(.card,.tile,.pcard,.faq details,.faq .qa):not(.hl){border-color:color-mix(in srgb,#fff 40%,transparent)}
+.look-glass.look-lite :is(.card,.tile,.pcard,.faq details,.faq .qa):not(.hl),.look-frosted.look-lite :is(.card,.tile,.pcard,.faq details,.faq .qa):not(.hl){-webkit-backdrop-filter:none;backdrop-filter:none}
+.look-outline :is(.card,.tile,.pcard,.faq details,.faq .qa):not(.hl){background:transparent;border:1.5px solid color-mix(in srgb,var(--text) 30%,transparent);box-shadow:none}
+.look-soft :is(.card,.tile,.pcard,.faq details,.faq .qa):not(.hl){border-color:transparent;box-shadow:0 12px 34px color-mix(in srgb,var(--text) 13%,transparent)}
+.look-glass .pcard .pbody,.look-frosted .pcard .pbody{background:none}
+@media (max-width:640px){.look-glass,.look-frosted{--gbm:min(var(--gb,12px),8px)}}
+@media (prefers-reduced-transparency:reduce){.look-glass :is(.card,.tile,.pcard,.faq details,.faq .qa),.look-frosted :is(.card,.tile,.pcard,.faq details,.faq .qa){background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.look-glass :is(.card,.tile,.pcard,.faq details,.faq .qa):not(.hl),.look-frosted :is(.card,.tile,.pcard,.faq details,.faq .qa):not(.hl){background:color-mix(in srgb,var(--surface) 94%,transparent)}}
 /* bento */
 .bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(190px,auto);gap:1rem}
 .tile{border-radius:var(--radius);padding:clamp(1.2rem,2.4vw,1.8rem);background:var(--surface);color:var(--text);border:1px solid var(--line);position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;min-height:190px;transition:transform .3s,box-shadow .3s}

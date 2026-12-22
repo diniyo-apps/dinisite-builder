@@ -1,5 +1,5 @@
 import type { Page, Section, Site } from '../types';
-import { ICON_PATHS } from './blocks';
+import { CARD_TYPES, ICON_PATHS, LOOK_LITE_ITEMS, LOOK_MAX_BLUR, LOOK_MAX_CLEAR } from './blocks';
 import { CONSENT_JS, SITE_JS, editCss, siteCss } from './css';
 import { fontsHref } from './fonts';
 import { esc } from './util';
@@ -140,7 +140,7 @@ ${p.sub ? `<p class="lead rv"${ed('sub')}>${esc(p.sub)}</p>` : ''}
     const wa = String(c.site.brand?.whatsapp || '').replace(/\D/g, '');
     const items = arr(p.items).map((it, i) => {
       const tint = pick(it.tint, ['brand', 'cinnamon', 'turmeric', 'cardamom', 'pepper', 'clove', 'tea', 'ocean', 'rose', 'plum'], 'brand');
-      const photo = style === 'photo' && it.image;
+      const photo = !!it.image;
       const media = photo
         ? `<img src="${esc(it.image)}" alt="${esc(it.title)}" loading="lazy" decoding="async">`
         : `<span class="pico" aria-hidden="true">${icon(it.icon)}</span>`;
@@ -268,11 +268,23 @@ function wrapSection(sec: Section, c: Ctx): string {
   const render = R[sec.type];
   if (!render) return '';
   const tone = p.tone && p.tone !== 'default' ? ` tone-${p.tone}` : '';
+  let look = '', lookStyle = '';
+  if (CARD_TYPES.includes(sec.type) && ['glass', 'frosted', 'outline', 'soft'].includes(p.look)) {
+    look = ` look-${p.look}`;
+    if (p.look === 'glass' || p.look === 'frosted') {
+      const n = (v: any, d: number, max: number) => { const x = Number(v); return Number.isFinite(x) ? Math.min(max, Math.max(0, Math.round(x))) : d; };
+      const clear = n(p.clear, p.look === 'glass' ? 50 : 20, LOOK_MAX_CLEAR);
+      const blur = n(p.blur, 12, LOOK_MAX_BLUR);
+      const count = arr(p.items).length + arr(p.plans).length;
+      if (count > LOOK_LITE_ITEMS || blur === 0) look += ' look-lite';
+      lookStyle = ` style="--ga:${100 - clear}%;--gb:${blur}px"`;
+    }
+  }
   const id = p.anchor ? ` id="${esc(String(p.anchor).replace(/[^\w-]/g, ''))}"` : '';
   const di = c.edit ? ` data-sid="${sec.id}" data-type="${sec.type}"` : '';
   const tag = sec.type === 'nav' ? 'header' : sec.type === 'footer' ? 'footer' : 'section';
   const extra = sec.type === 'nav' ? ' nav' : sec.type === 'hero' ? ' hero' : '';
-  return `<${tag}${id} class="sec sec-${sec.type}${extra}${tone}"${di}>${render(sec, c)}</${tag}>`;
+  return `<${tag}${id} class="sec sec-${sec.type}${extra}${tone}${look}"${lookStyle}${di}>${render(sec, c)}</${tag}>`;
 }
 
 export function renderBody(site: Site, page: Page, edit: boolean, pageHref?: (p: Page) => string): string {
