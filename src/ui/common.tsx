@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { dataBytes } from '../lib/images';
 import { fitImage, fmtMb, getCap, mbBytes, roomError } from '../lib/limits';
 import { askConfirm } from './confirm';
@@ -9,7 +10,7 @@ export function Modal({ title, onClose, children, wide, footer }: { title: strin
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
-  return (
+  return createPortal(
     <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-h">
@@ -19,7 +20,8 @@ export function Modal({ title, onClose, children, wide, footer }: { title: strin
         <div className="modal-b">{children}</div>
         {footer && <div className="modal-f">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
