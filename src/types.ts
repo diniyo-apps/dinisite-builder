@@ -89,6 +89,7 @@ export interface FieldDef {
   itemLabel?: string;
   newItem?: Record<string, any>;
   hint?: string;
+  big?: boolean; // image field that may be larger (hero picture)
 }
 
 export interface BlockDef {

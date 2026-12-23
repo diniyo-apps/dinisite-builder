@@ -47,7 +47,7 @@ export function ColorInput({ label, value, onChange }: { label: string; value: s
   );
 }
 
-export function ImagePicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function ImagePicker({ value, onChange, hero }: { value: string; onChange: (v: string) => void; hero?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -57,7 +57,7 @@ export function ImagePicker({ value, onChange }: { value: string; onChange: (v: 
     if (!f) return;
     setBusy(true); setErr('');
     try {
-      const o = await fitImage(f, value.startsWith('data:') ? dataBytes(value) : 0);
+      const o = await fitImage(f, value.startsWith('data:') ? dataBytes(value) : 0, !!hero);
       onChange(o.dataUrl);
     } catch (e: any) {
       setErr(e.message);
@@ -81,7 +81,7 @@ export function ImagePicker({ value, onChange }: { value: string; onChange: (v: 
         <button className="btn sm ghost" disabled={!/^https?:\/\//.test(url)} onClick={() => { onChange(url); setUrl(''); }}>Use</button>
       </div>
       {err && <small className="err">{err}</small>}
-      <small>Uploads are resized and converted to WebP automatically.</small>
+      <small>Pictures are resized and made light (WebP) automatically. Nothing to set.</small>
     </div>
   );
 }

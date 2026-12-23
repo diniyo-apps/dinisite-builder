@@ -79,7 +79,7 @@ export const BLOCKS: BlockDef[] = [
       { key: 'ctaHref', label: 'Main button link', type: 'url' },
       { key: 'cta2', label: 'Second button', type: 'text' },
       { key: 'cta2Href', label: 'Second button link', type: 'url' },
-      { key: 'image', label: 'Image', type: 'image' },
+      { key: 'image', label: 'Image', type: 'image', big: true },
     ],
     defaults: () => ({ variant: 'center', eyebrow: 'New · Now open', title: 'A headline that makes people stop', sub: 'One clear sentence about what you do and who it is for.', cta: 'Get started', ctaHref: '#contact', cta2: 'Learn more', cta2Href: '#features', image: ph, anchor: 'home', tone: 'default' }),
   },

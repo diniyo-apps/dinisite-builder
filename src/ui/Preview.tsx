@@ -103,7 +103,7 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
       else if (m.type === 'dropImage') {
         if (!m.path || !m.sid) st.notify('Drop the picture right on top of an image.');
         else if (!(m.file instanceof File) || !m.file.type.startsWith('image/')) st.notify('That file is not a picture. Use a JPG, PNG, WebP or SVG.');
-        else fitImage(m.file).then((o) => useStore.getState().setProp(m.sid, m.path, o.dataUrl, false)).catch((e) => useStore.getState().notify(e.message || 'Could not use that image'));
+        else fitImage(m.file, 0, st.curPage()?.sections.find((x) => x.id === m.sid)?.type === 'hero' && m.path === 'image').then((o) => useStore.getState().setProp(m.sid, m.path, o.dataUrl, false)).catch((e) => useStore.getState().notify(e.message || 'Could not use that image'));
       }
       else if (m.type === 'edit') {
         const sec = st.curPage()?.sections.find((s) => s.id === m.sid);
@@ -152,7 +152,7 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
     const p = pickRef.current;
     if (!f || !p) return;
     try {
-      const o = await fitImage(f);
+      const o = await fitImage(f, 0, useStore.getState().curPage()?.sections.find((x) => x.id === p.sid)?.type === 'hero' && p.path === 'image');
       useStore.getState().setProp(p.sid, p.path, o.dataUrl, false);
     } catch (e: any) {
       useStore.getState().notify(e.message || 'Could not use that image');

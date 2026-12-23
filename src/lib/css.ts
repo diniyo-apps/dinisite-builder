@@ -74,6 +74,7 @@ a{color:inherit}
 
 /* nav */
 .nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.5) blur(14px);-webkit-backdrop-filter:saturate(1.5) blur(14px);border-bottom:1px solid var(--line)}
+@media (max-width:760px){.nav{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--bg) 96%,transparent)}}
 .nav-in{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:68px}
 .brand{font-family:var(--fh);font-weight:800;font-size:1.3rem;text-decoration:none;display:flex;align-items:center;gap:.6rem;letter-spacing:-.02em}
 .brand img{height:34px;width:auto}

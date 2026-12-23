@@ -30,7 +30,7 @@ function FieldInput({ f, value, onChange }: { f: FieldDef; value: any; onChange:
     case 'icon':
       return <IconPicker value={value || ''} onChange={onChange} />;
     case 'image':
-      return <ImagePicker value={value || ''} onChange={onChange} />;
+      return <ImagePicker value={value || ''} onChange={onChange} hero={!!f.big} />;
     case 'file':
       return <FilePicker value={value || ''} onChange={onChange} />;
     case 'link':

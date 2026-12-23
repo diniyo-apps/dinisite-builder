@@ -27,14 +27,21 @@ export function roomError(addBytes: number, replacingBytes = 0): string {
   return `This project would be over ${getCap('maxProjectMb')} MB (it is ${fmtMb(now)} now). Remove big pictures or files, or raise the limit in Settings.`;
 }
 
-/** Optimise a picture and squeeze it under the picture limit. Throws a friendly message if it cannot fit. */
-export async function fitImage(f: File, replacingBytes = 0): Promise<OptimizedImage> {
-  let o = await optimizeFile(f);
-  const cap = mbBytes(getCap('maxImageMb'));
-  for (const [w, q] of [[1280, 0.74], [960, 0.66], [720, 0.58]] as const) {
-    if (o.bytes <= cap) break;
+/** Picture size targets. Tiles and cards stay light; the big top (hero) picture gets a bit more room. */
+const TARGET = { tile: { w: 1200, kb: 300 }, hero: { w: 1800, kb: 500 } } as const;
+
+/** Optimise a picture automatically: right pixel size, WebP, and under a small size budget (no manual sizing). Throws a friendly message if it cannot fit. */
+export async function fitImage(f: File, replacingBytes = 0, hero = false): Promise<OptimizedImage> {
+  const t = hero ? TARGET.hero : TARGET.tile;
+  const budget = Math.min(t.kb * 1024, mbBytes(getCap('maxImageMb')));
+  let o = await optimizeFile(f, t.w, 0.82);
+  // keep trying a little smaller until it fits the budget (never below 640 px wide)
+  for (const [k, q] of [[1, 0.76], [0.85, 0.72], [0.72, 0.68], [0.6, 0.62], [0.5, 0.58]] as const) {
+    if (o.bytes <= budget) break;
+    const w = Math.max(640, Math.round(t.w * k));
     try { o = await optimizeDataUrl(o.dataUrl, w, q, o.originalBytes); } catch { break; }
   }
+  const cap = mbBytes(getCap('maxImageMb'));
   if (o.bytes > cap) throw new Error(`That picture is still ${fmtMb(o.bytes)} after shrinking. The limit is ${getCap('maxImageMb')} MB. Use a smaller picture or raise the limit in Settings.`);
   const room = roomError(o.bytes, replacingBytes);
   if (room) throw new Error(room);

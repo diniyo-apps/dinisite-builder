@@ -50,6 +50,7 @@ export async function optimizeDataUrl(src: string, maxW = 1600, quality = 0.82, 
   c.width = w;
   c.height = h;
   const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(im, 0, 0, w, h);
   const { url, mime } = await canvasEncode(c, quality);
   const bytes = dataUrlBytes(url);
