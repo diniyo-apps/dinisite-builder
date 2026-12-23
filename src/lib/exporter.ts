@@ -1,7 +1,8 @@
 import JSZip from 'jszip';
 import type { Settings, Site } from '../types';
 import { newSection } from './blocks';
-import { pageFile, renderDocument } from './render';
+import { allLangs, mainLang } from './i18n';
+import { langFile, pageFile, renderDocument } from './render';
 import { uid } from './util';
 
 export type FileMap = Record<string, string | Uint8Array>;
@@ -24,6 +25,7 @@ export function buildFiles(site: Site): FileMap {
   const fileRe = /data:((?:application|text|image)\/[a-z0-9.+-]+);name=([^;,"']*);base64,([A-Za-z0-9+/=]+)/gi;
   const fileMap = new Map<string, string>();
   const used = new Set<string>();
+  let up = ''; // '../' while building pages that live in a language folder
   const extractFiles = (html: string): string =>
     html.replace(fileRe, (full, _m: string, nm: string, b64: string) => {
       let path = fileMap.get(full);
@@ -38,7 +40,7 @@ export function buildFiles(site: Site): FileMap {
         fileMap.set(full, path);
         files[path] = b64ToBytes(b64);
       }
-      return path;
+      return up + path;
     });
 
   const extract = (html: string): string =>
@@ -50,11 +52,17 @@ export function buildFiles(site: Site): FileMap {
         imageMap.set(full, path);
         files[path] = b64ToBytes(b64);
       }
-      return path;
+      return up + path;
     });
 
   site.pages.forEach((pg) => {
     files[pageFile(pg)] = extract(renderDocument(site, pg, pageFile));
+  });
+  // other languages live in their own folder (si/index.html, ta/about.html ...); pictures and files stay in the root, so links go up one level
+  (site.langs || []).forEach((l) => {
+    up = '../';
+    site.pages.forEach((pg) => { files[langFile(l.code, pageFile(pg))] = extract(renderDocument(site, pg, pageFile, l.code)); });
+    up = '';
   });
 
   // 404 page (reuses nav + footer + a short message)
@@ -83,7 +91,7 @@ export function buildFiles(site: Site): FileMap {
   if (base) {
     const today = new Date().toISOString().slice(0, 10);
     files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${site.pages
-      .map((p) => `  <url><loc>${base}/${p.slug ? p.slug + '.html' : ''}</loc><lastmod>${today}</lastmod></url>`)
+      .flatMap((p) => allLangs(site).map((l) => `  <url><loc>${base}/${l.code === mainLang(site) ? '' : l.code + '/'}${p.slug ? p.slug + '.html' : ''}</loc><lastmod>${today}</lastmod></url>`))
       .join('\n')}\n</urlset>\n`;
   }
   files['.nojekyll'] = '';

@@ -1,6 +1,7 @@
 import { produce } from 'immer';
 import { create } from 'zustand';
-import type { BlockType, Page, Section, Settings, Site, Tokens, Brand } from '../types';
+import type { BlockType, LangDef, Page, Section, Settings, Site, Tokens, Brand } from '../types';
+import { LANG_CODE, copyTr } from './i18n';
 import { blankPage } from './factory';
 import { newSection } from './blocks';
 import { privacyBody } from './legal';
@@ -59,13 +60,23 @@ interface Store {
   setTokens(p: Partial<Tokens>): void;
   applyPalette(p: Partial<Tokens>): void;
   setBrand(p: Partial<Brand>): void;
-  setSiteMeta(p: Partial<Pick<Site, 'name' | 'lang' | 'siteUrl' | 'storage' | 'guide' | 'legal'>>): void;
+  setSiteMeta(p: Partial<Pick<Site, 'name' | 'lang' | 'siteUrl' | 'storage' | 'guide' | 'legal' | 'chat'>>): void;
   addPage(name: string): void;
   addPrivacyPage(): void;
   refreshPrivacy(): void;
   removePage(id: string): void;
   updatePage(id: string, p: Partial<Page>): void;
   duplicatePage(id: string): void;
+
+  /** language being edited in the editor ('' = main language) */
+  editLang: string;
+  setEditLang(code: string): void;
+  addLang(def: LangDef): void;
+  removeLang(code: string): void;
+  setTr(lang: string, key: string, value: string): void;
+  setTrMany(lang: string, map: Record<string, string>): void;
+  clearTr(lang: string): void;
+  setUiText(key: string, value: string): void;
 }
 
 /** Lets the sync engine listen to the store without importing it back (avoids a circular import). */
@@ -124,6 +135,7 @@ export const useStore = create<Store>((set, get) => {
     future: [],
     settings: loadSettings(),
     device: 'desktop',
+    editLang: '',
     toast: '',
     saving: false,
 
@@ -145,18 +157,18 @@ export const useStore = create<Store>((set, get) => {
 
     addSite(s) {
       saveSiteLocal(s);
-      set({ sites: [s, ...get().sites], site: s, pageId: s.pages[0].id, selectedId: null, past: [], future: [], view: 'editor' });
+      set({ sites: [s, ...get().sites], site: s, pageId: s.pages[0].id, selectedId: null, past: [], future: [], view: 'editor', editLang: '' });
       lastKey = '';
       syncHooks.saved?.();
     },
     openSite(id) {
       const s = get().sites.find((x) => x.id === id);
       if (!s) return;
-      set({ site: s, pageId: s.pages[0].id, selectedId: null, past: [], future: [], view: 'editor' });
+      set({ site: s, pageId: s.pages[0].id, selectedId: null, past: [], future: [], view: 'editor', editLang: '' });
       lastKey = '';
     },
     closeSite() {
-      set({ site: null, view: 'dashboard', selectedId: null });
+      set({ site: null, view: 'dashboard', selectedId: null, editLang: '' });
       syncHooks.closed?.();
     },
     deleteSite(id) {
@@ -282,6 +294,7 @@ export const useStore = create<Store>((set, get) => {
         c.id = uid('s');
         nid = c.id;
         l.splice(i + 1, 0, c);
+        if (d.tr) d.tr = copyTr(d, [[id, c.id]]);
       });
       if (nid) set({ selectedId: nid });
     },
@@ -421,9 +434,54 @@ export const useStore = create<Store>((set, get) => {
       let n = 2;
       while (site.pages.some((p) => p.slug === slug)) slug = (src.slug || 'home') + '-copy-' + n++;
       c.slug = slug;
-      c.sections = c.sections.map((s) => ({ ...s, id: uid('s') }));
-      edit((d) => { d.pages.push(c as any); });
+      const pairs: [string, string][] = [[src.id, c.id]];
+      c.sections = c.sections.map((s) => { const nid = uid('s'); pairs.push([s.id, nid]); return { ...s, id: nid }; });
+      edit((d) => { d.pages.push(c as any); if (d.tr) d.tr = copyTr(d, pairs); });
       set({ pageId: c.id });
+    },
+
+    setEditLang(code) {
+      const site = get().site;
+      set({ editLang: site && (site.langs || []).some((l) => l.code === code) ? code : '' });
+    },
+    addLang(def) {
+      const site = get().site;
+      const code = def.code.trim();
+      if (!site || !LANG_CODE.test(code) || code === (site.lang || 'en') || (site.langs || []).some((l) => l.code === code)) return;
+      if ((site.langs || []).length >= 6) { get().notify('You can add up to 6 extra languages.'); return; }
+      edit((d) => { (d.langs ||= []).push({ code, label: def.label.trim().slice(0, 24) || code, name: def.name.trim().slice(0, 40) || code, ...(def.rtl ? { rtl: true } : {}) }); });
+    },
+    removeLang(code) {
+      edit((d) => {
+        d.langs = (d.langs || []).filter((l) => l.code !== code);
+        if (d.tr) delete d.tr[code];
+        if (!d.langs.length) delete d.langs;
+      });
+      if (get().editLang === code) set({ editLang: '' });
+    },
+    setTr(lang, key, value) {
+      edit((d) => {
+        if (!(d.langs || []).some((l) => l.code === lang)) return;
+        const m = ((d.tr ||= {})[lang] ||= {});
+        if (value === '' || value == null) delete m[key]; else m[key] = value;
+      }, `tr:${lang}:${key}`);
+    },
+    setTrMany(lang, map) {
+      edit((d) => {
+        if (!(d.langs || []).some((l) => l.code === lang)) return;
+        const m = ((d.tr ||= {})[lang] ||= {});
+        for (const [k, v] of Object.entries(map)) if (typeof v === 'string' && v.trim()) m[k] = v;
+      });
+    },
+    clearTr(lang) {
+      edit((d) => { if (d.tr) delete d.tr[lang]; });
+    },
+    setUiText(key, value) {
+      edit((d) => {
+        const m = (d.ui ||= {});
+        if (value === '') delete m[key]; else m[key] = value;
+        if (!Object.keys(m).length) delete d.ui;
+      }, `ui:${key}`);
     },
   };
 });

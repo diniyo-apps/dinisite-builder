@@ -1,6 +1,7 @@
 import { confirmRemoveSection } from './confirm';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PREVIEW_SHELL, fullCss, pageFile, previewBundle, renderBody } from '../lib/render';
+import { PREVIEW_SHELL, fullCss, langFile, pageFile, previewBundle, renderBody } from '../lib/render';
+import { activeLang, allLangs, keySec, localize, mainLang, scriptFontHref } from '../lib/i18n';
 import { fontsHref } from '../lib/fonts';
 import { useStore } from '../lib/store';
 import { fitImage } from '../lib/limits';
@@ -16,6 +17,7 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
   const pageId = useStore((s) => s.pageId);
   const selectedId = useStore((s) => s.selectedId);
   const device = useStore((s) => s.device);
+  const editLang = useStore((s) => s.editLang);
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<'edit' | 'live' | 'compare'>('edit');
@@ -49,7 +51,7 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
   const shown = mode === 'compare' && phoneNow ? 'live' : mode;
   const live = shown === 'live';
   const compare = shown === 'compare';
-  const liveDoc = useMemo(() => (shown !== 'edit' ? previewBundle(site, pageFile(page)) : ''), [shown, site, page.id]);
+  const liveDoc = useMemo(() => (shown !== 'edit' ? previewBundle(site, langFile(activeLang(site, editLang), pageFile(page))) : ''), [shown, site, page.id, editLang]);
 
   useEffect(() => {
     const el = cmp.current;
@@ -65,16 +67,22 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
   useEffect(() => {
     if (!ready) return;
     const t = site.tokens;
+    const lc = activeLang(site, editLang);
+    const ls = localize(site, lc);
+    const lp = ls.pages.find((p) => p.id === page.id) || page;
+    const def = allLangs(site).find((l) => l.code === (lc || mainLang(site)));
     post({
       type: 'render',
-      html: renderBody(site, page, true) + ghostHtml(site, page),
+      html: renderBody(ls, lp, true, undefined, lc) + ghostHtml(site, page),
       css: fullCss(site, true),
       fonts: fontsHref(t.headingFont, t.bodyFont),
+      fonts2: lc ? scriptFontHref(lc) : '',
       theme: t.mode === 'auto' ? 'light' : t.mode,
       style: t.style,
-      lang: site.lang,
+      lang: lc || site.lang,
+      dir: def?.rtl ? 'rtl' : 'ltr',
     });
-  }, [site, page, ready, post]);
+  }, [site, page, ready, post, editLang]);
 
   useEffect(() => {
     if (ready) post({ type: 'select', sid: selectedId });
@@ -100,8 +108,16 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
       else if (m.type === 'edit') {
         const sec = st.curPage()?.sections.find((s) => s.id === m.sid);
         if (!sec) return;
-        const cur = m.path.split('.').reduce((o: any, k: string) => o?.[k], sec.props);
-        if (cur !== m.value) st.setProp(m.sid, m.path, m.value, false);
+        const lc = activeLang(st.site!, st.editLang);
+        if (lc) {
+          // editing a translation: the text goes into that language, not into the main text
+          const key = keySec(m.sid, m.path);
+          const cur = st.site!.tr?.[lc]?.[key] ?? '';
+          if (cur !== m.value) st.setTr(lc, key, String(m.value));
+        } else {
+          const cur = m.path.split('.').reduce((o: any, k: string) => o?.[k], sec.props);
+          if (cur !== m.value) st.setProp(m.sid, m.path, m.value, false);
+        }
       } else if (m.type === 'pickImage') {
         pickRef.current = { sid: m.sid, path: m.path };
         fileRef.current?.click();

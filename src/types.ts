@@ -49,6 +49,9 @@ export interface Brand {
   address: string;
 }
 
+export interface LangDef { code: string; label: string; name: string; rtl?: boolean }
+export interface ChatBtn { on: boolean; side: 'right' | 'left' }
+
 export interface Site {
   id: string;
   name: string;
@@ -61,6 +64,14 @@ export interface Site {
   isTemplate?: boolean;
   templateId?: string;
   legal?: Legal;
+  /** extra languages (the main one is site.lang) */
+  langs?: LangDef[];
+  /** translations: tr[lang][key] = text. Keys look like `<sectionId>|<path>`, `<pageId>|@title`, `brand|tagline`, `ui|<key>` */
+  tr?: Record<string, Record<string, string>>;
+  /** small built-in texts in the main language (buttons, labels). Missing keys use the English defaults. */
+  ui?: Record<string, string>;
+  /** floating WhatsApp button */
+  chat?: ChatBtn;
   guide?: boolean;
   storage: 'local' | 'supabase';
   createdAt: number;

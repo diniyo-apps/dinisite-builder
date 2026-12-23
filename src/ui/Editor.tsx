@@ -20,6 +20,8 @@ import { SettingsModal } from './SettingsModal';
 import { askConfirm, confirmRemovePage, confirmRemoveSection } from './confirm';
 import { ToolsModal } from './Tools';
 import { Field } from './common';
+import { LanguagesModal } from './Languages';
+import { activeLang, allLangs, localize } from '../lib/i18n';
 
 type Panel = 'sections' | 'design' | 'pages' | 'site';
 
@@ -41,7 +43,9 @@ export function Editor() {
 
   const [panel, setPanel] = useState<Panel>('sections');
   const [addSignal, setAddSignal] = useState(0);
-  const [modal, setModal] = useState<null | 'tools' | 'publish' | 'settings'>(null);
+  const [modal, setModal] = useState<null | 'tools' | 'publish' | 'settings' | 'langs'>(null);
+  const editLang = useStore((s) => s.editLang);
+  const setEditLang = useStore((s) => s.setEditLang);
   const [aiFor, setAiFor] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('preview');
 
@@ -61,7 +65,8 @@ export function Editor() {
   }, [undo, redo, selectedId]);
 
   const openTab = () => {
-    const html = previewBundle(site, pageFile(page));
+    const lc = activeLang(site, editLang);
+    const html = previewBundle(site, (lc ? lc + '/' : '') + pageFile(page));
     const blob = new Blob([html], { type: 'text/html' });
     window.open(URL.createObjectURL(blob), '_blank');
   };
@@ -81,6 +86,12 @@ export function Editor() {
             <button key={d} className={device === d ? 'on' : ''} onClick={() => setDevice(d)} title={d}>{ic}<span className="hide-s"> {d}</span></button>
           ))}
         </div>
+        {(site.langs || []).length > 0 && (
+          <select className="langpick" value={activeLang(site, editLang)} onChange={(e) => setEditLang(e.target.value)} aria-label="Language you are editing">
+            {allLangs(site).map((l, i) => <option key={l.code} value={i === 0 ? '' : l.code}>{l.name}</option>)}
+          </select>
+        )}
+        <button className="btn ghost sm" onClick={() => setModal('langs')} title="Languages" aria-label="Languages">🌐<span className="hide-s"> Languages</span></button>
         <button className="btn ghost sm" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">↶</button>
         <button className="btn ghost sm" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)">↷</button>
         <button className="btn ghost sm hide-s" onClick={openTab}>↗ Preview</button>
@@ -111,7 +122,7 @@ export function Editor() {
         <main className="ed-center">
           {site.pages.length > 1 && (
             <div className="page-tabs">
-              {site.pages.map((p) => <button key={p.id} className={p.id === page.id ? 'on' : ''} onClick={() => setPage(p.id)}>{p.name}</button>)}
+              {localize(site, editLang).pages.map((p) => <button key={p.id} className={p.id === page.id ? 'on' : ''} onClick={() => setPage(p.id)}>{p.name}</button>)}
             </div>
           )}
           <Preview onAiSection={(id) => setAiFor(id)} />
@@ -133,6 +144,7 @@ export function Editor() {
       </div>
 
       {modal === 'tools' && <ToolsModal onClose={() => setModal(null)} />}
+      {modal === 'langs' && <LanguagesModal onClose={() => setModal(null)} openSettings={() => setModal('settings')} />}
       {modal === 'publish' && <PublishModal onClose={() => setModal(null)} openSettings={() => setModal('settings')} />}
       {modal === 'settings' && <SettingsModal onClose={() => setModal(null)} />}
       {aiSection && <AiRewrite section={aiSection} onClose={() => setAiFor(null)} configured={aiConfigured(settings)} />}
@@ -284,6 +296,24 @@ function SitePanel({ openSettings }: { openSettings: () => void }) {
       <Field label="Phone"><input value={b.phone} onChange={(e) => setBrand({ phone: e.target.value })} /></Field>
       <Field label="WhatsApp number" hint="Country code, digits only"><input value={b.whatsapp} onChange={(e) => setBrand({ whatsapp: e.target.value })} /></Field>
       <Field label="Address"><input value={b.address} onChange={(e) => setBrand({ address: e.target.value })} /></Field>
+
+      <h3>Floating WhatsApp button</h3>
+      <label className="switch">
+        <input type="checkbox" checked={!!site.chat?.on} onChange={(e) => setMeta({ chat: { on: e.target.checked, side: site.chat?.side || 'right' } })} />
+        <i /> <span>Show a WhatsApp button on every page</span>
+      </label>
+      {site.chat?.on && (
+        <>
+          <Field label="Side of the screen">
+            <select value={site.chat.side} aria-label="Side of the screen" onChange={(e) => setMeta({ chat: { on: true, side: e.target.value === 'left' ? 'left' : 'right' } })}>
+              <option value="right">Right</option>
+              <option value="left">Left</option>
+            </select>
+          </Field>
+          {!b.whatsapp.replace(/\D/g, '') && <p className="tip warn">Add your WhatsApp number above, or the button will not show.</p>}
+          <p className="tip">It floats in the corner, moves up above the cookie notice, and leaves room above the footer so it never covers anything.</p>
+        </>
+      )}
 
       <h3>Website</h3>
       <Field label="Final website address" hint="Used for canonical links and sitemap, e.g. https://example.com"><input value={site.siteUrl} onChange={(e) => setMeta({ siteUrl: e.target.value.trim() })} placeholder="https://" /></Field>

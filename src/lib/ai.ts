@@ -168,3 +168,47 @@ Return JSON exactly in this shape:
   const out = await callAI(s, system, user, 900);
   return sanitizeStructure(extractJson(out));
 }
+
+/**
+ * Translate website texts into another language. Sends the texts in small batches so a long site does not hit the AI's limits.
+ * `onBatch` is called after each batch so progress is saved even if a later batch fails.
+ */
+export async function aiTranslate(
+  s: Settings,
+  items: { key: string; text: string }[],
+  target: { code: string; name: string },
+  info: { siteName: string; sourceLang: string },
+  onBatch: (done: Record<string, string>, finished: number, total: number) => void,
+  shouldStop: () => boolean = () => false,
+): Promise<number> {
+  const system =
+    `You translate website text from ${info.sourceLang} into ${target.name} (language code ${target.code}). You receive a JSON object that maps ids to text. Return ONLY a JSON object with the SAME ids and the translated text as values. ` +
+    'Rules: keep brand names, product names, people names, numbers, prices, emails, phone numbers and web addresses as they are. Keep line breaks. Do not add or remove ideas. Use natural, friendly, correct wording a local business would use. No explanations and no notes.';
+  const batches: { key: string; text: string }[][] = [];
+  let cur: { key: string; text: string }[] = [], chars = 0;
+  for (const it of items) {
+    if (cur.length >= 25 || (chars + it.text.length > 3500 && cur.length)) { batches.push(cur); cur = []; chars = 0; }
+    cur.push(it); chars += it.text.length;
+  }
+  if (cur.length) batches.push(cur);
+  let finished = 0, got = 0;
+  for (const b of batches) {
+    if (shouldStop()) break;
+    const map: Record<string, string> = {};
+    b.forEach((it, i) => (map['t' + i] = it.text));
+    const user = `Website: ${info.siteName}\n\n${JSON.stringify(map, null, 1)}`;
+    let j: any = null;
+    for (let attempt = 0; attempt < 2 && !j; attempt++) {
+      try { j = extractJson(await callAI(s, system, user, 4000)); } catch (e: any) { if (attempt === 1 || /key|error \d/i.test(String(e.message))) throw e; }
+    }
+    const out: Record<string, string> = {};
+    b.forEach((it, i) => {
+      const v = j?.['t' + i];
+      if (typeof v === 'string' && v.trim() && v.length <= it.text.length * 6 + 80) out[it.key] = v.trim();
+    });
+    got += Object.keys(out).length;
+    finished += b.length;
+    onBatch(out, finished, items.length);
+  }
+  return got;
+}

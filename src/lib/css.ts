@@ -137,7 +137,7 @@ a{color:inherit}
 .pat-grid .pmedia{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M0 .5H32M.5 0V32' stroke='white' stroke-opacity='.16' fill='none'/%3E%3C/svg%3E");background-size:32px 32px}
 .pat-rays .pmedia{background-image:repeating-conic-gradient(from 0deg at 50% 125%,rgba(255,255,255,.15) 0 8deg,transparent 8deg 16deg)}
 .pbody{padding:1.1rem 1.25rem 1.3rem;display:flex;flex-direction:column;gap:.45rem;flex:1}
-.pbody h3{margin:0}.pbody p{margin:0;color:var(--muted)}
+.pbody h3{margin:0}.pbody p{margin:0;color:color-mix(in srgb,var(--text) 78%,var(--surface))}
 .pfoot{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:auto;padding-top:.9rem;flex-wrap:wrap}
 .price{font-weight:700}
 .shp-arch .pcard,.shp-circle .pcard{background:color-mix(in srgb,var(--tint) 9%,var(--surface))}
@@ -159,6 +159,36 @@ html[data-style=editorial] .pcard{border-radius:2px;box-shadow:none}
 @media (max-width:640px){.look-glass,.look-frosted{--gbm:min(var(--gb,12px),8px)}}
 @media (prefers-reduced-transparency:reduce){.look-glass :is(.card,.tile,.pcard,.faq details,.faq .qa),.look-frosted :is(.card,.tile,.pcard,.faq details,.faq .qa){background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.look-glass :is(.card,.tile,.pcard,.faq details,.faq .qa):not(.hl),.look-frosted :is(.card,.tile,.pcard,.faq details,.faq .qa):not(.hl){background:color-mix(in srgb,var(--surface) 94%,transparent)}}
+/* language switcher */
+.langsw{display:flex;gap:.15rem;align-items:center;flex-wrap:nowrap}
+.langsw a{font-size:.82rem;font-weight:600;text-decoration:none;color:var(--muted);padding:.3rem .55rem;border-radius:999px;line-height:1.2;white-space:nowrap}
+.langsw a:hover{color:var(--text)}
+.langsw a[aria-current]{background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary-text)}
+@media (max-width:520px){.langsw a{padding:.3rem .4rem;font-size:.78rem}}
+/* floating buttons: WhatsApp + enquiry list. They stack in one box so they never sit on top of each other, and they lift above the cookie notice. */
+.fabs{position:fixed;z-index:55;bottom:calc(1rem + env(safe-area-inset-bottom) + var(--lift,0px));right:max(1rem,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:.65rem;max-width:calc(100vw - 2rem);transition:bottom .2s}
+.fabs-l{right:auto;left:max(1rem,env(safe-area-inset-left));align-items:flex-start}
+.wa-fab{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#128c4a;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.28);text-decoration:none;border:2px solid #fff}
+.wa-fab svg{width:30px;height:30px}
+.wa-fab:hover{background:#0f7a40}
+.enq-pill{display:inline-flex;gap:.5rem;align-items:center;min-height:48px;padding:.55rem 1.05rem;border-radius:999px;border:2px solid #fff;background:var(--primary);color:var(--on-primary);font:inherit;font-weight:700;font-size:.95rem;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.enq-pill[hidden]{display:none}.enq-pill b{background:var(--on-primary);color:var(--inv-text);border-radius:999px;min-width:1.5rem;height:1.5rem;display:inline-grid;place-items:center;font-size:.82rem;padding:0 .35rem}
+.edit .fabs{pointer-events:none}
+html.has-fabs footer.sec{padding-bottom:calc(var(--pad) + 4.5rem)}
+html.has-fabs body>main:last-child{padding-bottom:4.5rem}
+dialog.enq{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);width:min(94vw,520px);max-height:88vh;padding:0;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+dialog.enq::backdrop{background:rgba(8,10,25,.55)}
+.enq-in{padding:1.2rem 1.3rem 1.3rem;display:grid;gap:.9rem}
+.enq-h{display:flex;justify-content:space-between;align-items:center;gap:1rem}.enq-h h2{margin:0;font-size:1.25rem}
+.enq-x{min-width:44px;min-height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:inherit;font-size:1.1rem;cursor:pointer}
+.enq-l{list-style:none;margin:0;padding:0;display:grid;gap:.4rem;max-height:34vh;overflow:auto}
+.enq-l li{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.55rem .8rem;border:1px solid var(--line);border-radius:calc(var(--radius)*.5 + 2px)}
+.enq-l button{min-height:40px;border:0;background:transparent;color:var(--primary-text);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.enq-empty{margin:0;color:var(--muted)}
+.enq-in textarea{min-height:96px;resize:vertical}
+.enq-b{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:space-between}
+.enq-b .btn{flex:1 1 auto}
+@media print{.fabs{display:none}}
 /* bento */
 .bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(190px,auto);gap:1rem}
 .tile{border-radius:var(--radius);padding:clamp(1.2rem,2.4vw,1.8rem);background:var(--surface);color:var(--text);border:1px solid var(--line);position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;min-height:190px;transition:transform .3s,box-shadow .3s}
@@ -354,14 +384,15 @@ d.querySelectorAll('form[data-mode]').forEach(function(f){
       var st=f.querySelector('.form-status'),bt=f.querySelector('button[type=submit]');
       var say=function(x,er){if(st){st.textContent=x;st.className='form-status'+(er?' err':'')}};
       if(f.elements.namedItem('website')&&f.elements.namedItem('website').value){say(f.getAttribute('data-ok')||'Sent.');return}
-      if(!/^https:\/\//.test(t)){say('This form is not connected yet.',1);return}
+      if(!/^https:\/\//.test(t)){say(f.getAttribute('data-l-nc')||'This form is not connected yet.',1);return}
       var pr=new URLSearchParams();Array.prototype.forEach.call(f.elements,function(el){if(el.name&&el.name!=='website')pr.append(el.name,el.value)});
       pr.append('_page',location.href);pr.append('_sent',new Date().toISOString());
-      var old=bt?bt.textContent:'';if(bt){bt.disabled=true;bt.textContent='Sending...'}say('');
-      fetch(t,{method:'POST',mode:'no-cors',body:pr}).then(function(){say(f.getAttribute('data-ok')||'Thank you! Your message was sent.');f.reset()}).catch(function(){say('Sorry, it could not be sent. Please email us instead.',1)}).then(function(){if(bt){bt.disabled=false;bt.textContent=old}});
+      var old=bt?bt.textContent:'';if(bt){bt.disabled=true;bt.textContent=f.getAttribute('data-l-sending')||'Sending...'}say('');
+      fetch(t,{method:'POST',mode:'no-cors',body:pr}).then(function(){say(f.getAttribute('data-ok')||'Thank you! Your message was sent.');f.reset()}).catch(function(){say(f.getAttribute('data-l-fail')||'Sorry, it could not be sent. Please email us instead.',1)}).then(function(){if(bt){bt.disabled=false;bt.textContent=old}});
       return}
     var g=function(k){var el=f.elements.namedItem(k);return el?el.value:''};
-    var body='Name: '+g('name')+'\nEmail: '+g('email')+'\n\n'+g('message');
+    var ln=f.getAttribute('data-l-name')||'Name',le=f.getAttribute('data-l-email')||'Email';
+    var body=ln+': '+g('name')+'\n'+le+': '+g('email')+'\n\n'+g('message');
     if(m==='whatsapp'){location.href='https://wa.me/'+t.replace(/[^0-9]/g,'')+'?text='+encodeURIComponent(body)}
     else{location.href='mailto:'+t+'?subject='+encodeURIComponent('Website enquiry from '+g('name'))+'&body='+encodeURIComponent(body)}
   });
@@ -370,6 +401,32 @@ var els=d.querySelectorAll('.rv');
 if(!('IntersectionObserver' in window)){els.forEach(function(el){el.classList.add('in')});return}
 var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){var el=en.target;el.classList.add('in');io.unobserve(el);setTimeout(function(){el.classList.remove('rv','in')},1000)}})},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
 els.forEach(function(el,i){el.style.transitionDelay=Math.min(i%6,5)*60+'ms';io.observe(el)});
+})();`;
+
+
+/** Floating WhatsApp button + enquiry list (a small list of products sent as one WhatsApp message). Loaded only on pages that use them. */
+export const ENQ_JS = String.raw`(function(){
+var d=document,h=d.documentElement;if(h.classList.contains('edit'))return;
+var box=d.querySelector('.fabs');if(!box)return;
+function lift(){var c=d.getElementById('ds-cookie');var v=c&&!c.hidden&&d.body.contains(c)?c.offsetHeight+16:0;box.style.setProperty('--lift',v+'px')}
+lift();new MutationObserver(lift).observe(d.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});window.addEventListener('resize',lift);
+var dlg=d.getElementById('ds-enq');if(!dlg||!dlg.showModal)return;
+var wa=(box.getAttribute('data-wa')||'').replace(/\D/g,''),hello=box.getAttribute('data-hello')||'';
+var KEY='ds-enq',items=[];
+try{var raw=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(raw))items=raw.filter(function(x){return typeof x==='string'&&x}).map(function(x){return x.slice(0,80)}).slice(0,50)}catch(e){}
+var pill=box.querySelector('.enq-pill'),ul=dlg.querySelector('.enq-l'),empty=dlg.querySelector('.enq-empty'),note=dlg.querySelector('textarea'),send=dlg.querySelector('[data-send]'),rm=dlg.getAttribute('data-remove')||'Remove';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+function paint(){
+ if(pill){pill.hidden=!items.length;pill.querySelector('b').textContent=items.length}
+ d.querySelectorAll('[data-enq]').forEach(function(b){var on=items.indexOf(b.getAttribute('data-enq'))>=0;b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?b.getAttribute('data-added'):b.getAttribute('data-add');b.classList.toggle('on',on)});
+ ul.textContent='';items.forEach(function(t,i){var li=d.createElement('li'),s=d.createElement('span'),b=d.createElement('button');s.textContent=t;b.type='button';b.textContent=rm;b.setAttribute('aria-label',rm+': '+t);b.addEventListener('click',function(){items.splice(i,1);save();paint()});li.appendChild(s);li.appendChild(b);ul.appendChild(li)});
+ empty.hidden=!!items.length;send.disabled=!items.length||!wa;}
+d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-enq]');if(!b)return;var t=b.getAttribute('data-enq'),i=items.indexOf(t);if(i>=0)items.splice(i,1);else if(items.length<50)items.push(t);save();paint()});
+if(pill)pill.addEventListener('click',function(){paint();dlg.showModal()});
+dlg.addEventListener('click',function(e){if(e.target===dlg||e.target.closest('[data-close]'))dlg.close();if(e.target.closest('[data-clear]')){items=[];save();paint()}});
+send.addEventListener('click',function(){if(!items.length||!wa)return;var m=hello+'\n\n'+items.map(function(t){return '- '+t}).join('\n');var n=(note.value||'').trim();if(n)m+='\n\n'+n.slice(0,600);window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(m),'_blank','noopener')});
+window.addEventListener('storage',function(e){if(e.key===KEY){try{items=JSON.parse(e.newValue||'[]')}catch(x){items=[]}paint()}});
+paint();
 })();`;
 
 export { contrast, hexToHsl };

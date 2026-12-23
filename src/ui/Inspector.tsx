@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { aiConfigured, aiRewriteSection } from '../lib/ai';
+import { activeLang } from '../lib/i18n';
+import { SectionTranslate } from './Languages';
 import { CARD_TYPES, COMMON_FIELDS, LOOK_LITE_ITEMS, LOOK_MAX_BLUR, LOOK_MAX_CLEAR, LOOK_OPTIONS, getBlock } from '../lib/blocks';
 import { useStore } from '../lib/store';
 import type { FieldDef, Section } from '../types';
@@ -105,9 +107,20 @@ export function Inspector({ section }: { section: Section }) {
   const move = useStore((s) => s.moveSection);
   const dup = useStore((s) => s.duplicateSection);
   const settings = useStore((s) => s.settings);
+  const site = useStore((s) => s.site)!;
   const [showAi, setShowAi] = useState(false);
   const def = getBlock(section.type);
   const [adv, setAdv] = useState(false);
+  const editLang = useStore((s) => s.editLang);
+
+  if (activeLang(site, editLang)) {
+    return (
+      <div className="insp">
+        <div className="insp-h"><div><b>{def.icon} {def.label}</b><small>Translation</small></div></div>
+        <SectionTranslate sid={section.id} />
+      </div>
+    );
+  }
 
   return (
     <div className="insp">
@@ -136,6 +149,7 @@ export function Inspector({ section }: { section: Section }) {
           <FieldInput f={f} value={section.props[f.key]} onChange={(v) => setProp(section.id, f.key, v)} />
         </Field>
       ))}
+      {section.type === 'products' && section.props.enquiry && !site.brand.whatsapp.replace(/\D/g, '') && <p className="tip warn">Add your WhatsApp number in the Site panel, or visitors cannot send their list.</p>}
       {CARD_TYPES.includes(section.type) && <CardLook section={section} />}
       <button className="adv" onClick={() => setAdv(!adv)}>{adv ? '▾' : '▸'} Advanced</button>
       {adv && COMMON_FIELDS.map((f) => (
