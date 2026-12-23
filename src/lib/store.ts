@@ -1,7 +1,7 @@
 import { produce } from 'immer';
 import { create } from 'zustand';
 import type { BlockType, LangDef, Page, Section, Settings, Site, Tokens, Brand } from '../types';
-import { LANG_CODE, copyTr } from './i18n';
+import { LANG_CODE, copyTr, srcHash } from './i18n';
 import { blankPage } from './factory';
 import { newSection } from './blocks';
 import { privacyBody } from './legal';
@@ -73,8 +73,8 @@ interface Store {
   setEditLang(code: string): void;
   addLang(def: LangDef): void;
   removeLang(code: string): void;
-  setTr(lang: string, key: string, value: string): void;
-  setTrMany(lang: string, map: Record<string, string>): void;
+  setTr(lang: string, key: string, value: string, src?: string): void;
+  setTrMany(lang: string, map: Record<string, string>, src?: Record<string, string>): void;
   clearTr(lang: string): void;
   setUiText(key: string, value: string): void;
 }
@@ -455,26 +455,30 @@ export const useStore = create<Store>((set, get) => {
       edit((d) => {
         d.langs = (d.langs || []).filter((l) => l.code !== code);
         if (d.tr) delete d.tr[code];
+        if (d.trH) delete d.trH[code];
         if (!d.langs.length) delete d.langs;
       });
       if (get().editLang === code) set({ editLang: '' });
     },
-    setTr(lang, key, value) {
+    setTr(lang, key, value, src) {
       edit((d) => {
         if (!(d.langs || []).some((l) => l.code === lang)) return;
         const m = ((d.tr ||= {})[lang] ||= {});
-        if (value === '' || value == null) delete m[key]; else m[key] = value;
+        const h = ((d.trH ||= {})[lang] ||= {});
+        if (value === '' || value == null) { delete m[key]; delete h[key]; }
+        else { m[key] = value; if (typeof src === 'string') h[key] = srcHash(src); else delete h[key]; }
       }, `tr:${lang}:${key}`);
     },
-    setTrMany(lang, map) {
+    setTrMany(lang, map, src) {
       edit((d) => {
         if (!(d.langs || []).some((l) => l.code === lang)) return;
         const m = ((d.tr ||= {})[lang] ||= {});
-        for (const [k, v] of Object.entries(map)) if (typeof v === 'string' && v.trim()) m[k] = v;
+        const h = ((d.trH ||= {})[lang] ||= {});
+        for (const [k, v] of Object.entries(map)) if (typeof v === 'string' && v.trim()) { m[k] = v; if (src && typeof src[k] === 'string') h[k] = srcHash(src[k]); else delete h[k]; }
       });
     },
     clearTr(lang) {
-      edit((d) => { if (d.tr) delete d.tr[lang]; });
+      edit((d) => { if (d.tr) delete d.tr[lang]; if (d.trH) delete d.trH[lang]; });
     },
     setUiText(key, value) {
       edit((d) => {

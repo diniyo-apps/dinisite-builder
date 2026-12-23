@@ -113,7 +113,7 @@ export function Preview({ onAiSection }: { onAiSection: (id: string) => void }) 
           // editing a translation: the text goes into that language, not into the main text
           const key = keySec(m.sid, m.path);
           const cur = st.site!.tr?.[lc]?.[key] ?? '';
-          if (cur !== m.value) st.setTr(lc, key, String(m.value));
+          if (cur !== m.value) st.setTr(lc, key, String(m.value), String(sec.props && m.path.split('.').reduce((o: any, k: string) => o?.[k], sec.props) || ''));
         } else {
           const cur = m.path.split('.').reduce((o: any, k: string) => o?.[k], sec.props);
           if (cur !== m.value) st.setProp(m.sid, m.path, m.value, false);

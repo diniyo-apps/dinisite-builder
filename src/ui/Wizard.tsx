@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { aiConfigured, aiCopy, aiStructure, type StructureAdvice } from '../lib/ai';
 import { BLOCKS } from '../lib/blocks';
 import { accentFor, paletteFromPrimary } from '../lib/color';
@@ -119,6 +119,7 @@ export function Wizard() {
     addSite(site);
   };
 
+  useEffect(() => { document.querySelector('.wz-top .step.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [step]);
   return (
     <div className="wizard">
       <div className="wz-top">

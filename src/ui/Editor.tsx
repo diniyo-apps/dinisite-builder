@@ -21,12 +21,17 @@ import { askConfirm, confirmRemovePage, confirmRemoveSection } from './confirm';
 import { ToolsModal } from './Tools';
 import { Field } from './common';
 import { LanguagesModal } from './Languages';
-import { activeLang, allLangs, localize } from '../lib/i18n';
+import { pendingTotal, useAutoTranslate } from '../lib/autotr';
+import { activeLang, allLangs, localize, pendingItems } from '../lib/i18n';
 
 type Panel = 'sections' | 'design' | 'pages' | 'site';
 
 export function Editor() {
   const site = useStore((s) => s.site)!;
+  const editLang = useStore((s) => s.editLang);
+  useAutoTranslate();
+  const pendHere = useMemo(() => (activeLang(site, editLang) ? pendingItems(site, editLang).length : 0), [site.pages, site.tr, site.trH, site.langs, site.ui, site.brand, editLang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pend = useMemo(() => pendingTotal(site), [site.pages, site.tr, site.trH, site.langs, site.ui, site.brand]); // eslint-disable-line react-hooks/exhaustive-deps
   const closeSite = useStore((s) => s.closeSite);
   const undo = useStore((s) => s.undo);
   const redo = useStore((s) => s.redo);
@@ -44,7 +49,6 @@ export function Editor() {
   const [panel, setPanel] = useState<Panel>('sections');
   const [addSignal, setAddSignal] = useState(0);
   const [modal, setModal] = useState<null | 'tools' | 'publish' | 'settings' | 'langs'>(null);
-  const editLang = useStore((s) => s.editLang);
   const setEditLang = useStore((s) => s.setEditLang);
   const [aiFor, setAiFor] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('preview');
@@ -87,15 +91,15 @@ export function Editor() {
           ))}
         </div>
         {(site.langs || []).length > 0 && (
-          <select className="langpick" value={activeLang(site, editLang)} onChange={(e) => setEditLang(e.target.value)} aria-label="Language you are editing">
+          <select className="langpick ed2" value={activeLang(site, editLang)} onChange={(e) => setEditLang(e.target.value)} aria-label="Language you are editing">
             {allLangs(site).map((l, i) => <option key={l.code} value={i === 0 ? '' : l.code}>{l.name}</option>)}
           </select>
         )}
-        <button className="btn ghost sm" onClick={() => setModal('langs')} title="Languages" aria-label="Languages">🌐<span className="hide-s"> Languages</span></button>
-        <button className="btn ghost sm" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">↶</button>
-        <button className="btn ghost sm" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)">↷</button>
+        <button className="btn ghost sm ed2" onClick={() => setModal('langs')} title={pend ? `Languages (${pend} texts still to translate)` : 'Languages'} aria-label="Languages">🌐<span className="hide-s"> Languages</span>{pend > 0 && <i className="lbadge" aria-label={`${pend} texts to translate`}>{pend > 99 ? '99+' : pend}</i>}</button>
+        <button className="btn ghost sm ed2" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">↶</button>
+        <button className="btn ghost sm ed2" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)">↷</button>
         <button className="btn ghost sm hide-s" onClick={openTab}>↗ Preview</button>
-        <button className="btn ghost sm" onClick={() => setModal('tools')} title="Tools" aria-label="Tools">🧰<span className="hide-s"> Tools</span></button>
+        <button className="btn ghost sm ed2" onClick={() => setModal('tools')} title="Tools" aria-label="Tools">🧰<span className="hide-s"> Tools</span></button>
         <button className="btn primary sm" onClick={() => setModal('publish')}>🚀 Export</button>
       </header>
 
@@ -123,6 +127,12 @@ export function Editor() {
           {site.pages.length > 1 && (
             <div className="page-tabs">
               {localize(site, editLang).pages.map((p) => <button key={p.id} className={p.id === page.id ? 'on' : ''} onClick={() => setPage(p.id)}>{p.name}</button>)}
+            </div>
+          )}
+          {pendHere > 0 && (
+            <div className="trnote" role="status">
+              <span>Some texts are not in {allLangs(site).find((l) => l.code === editLang)?.name} yet, so they show in {allLangs(site)[0].name}.</span>
+              <button className="btn sm" onClick={() => setModal('langs')}>Translate now</button>
             </div>
           )}
           <Preview onAiSection={(id) => setAiFor(id)} />

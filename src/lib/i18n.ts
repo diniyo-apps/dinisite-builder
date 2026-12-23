@@ -128,10 +128,29 @@ export function collectStrings(site: Site): TrItem[] {
 export const uiItems = (site: Site): TrItem[] =>
   Object.keys(UI_DEFAULTS).map((k) => ({ key: 'ui|' + k, source: site.ui?.[k] ?? UI_DEFAULTS[k], label: UI_LABELS[k] || k, group: 'Small texts', long: UI_DEFAULTS[k].length > 60 }));
 
+/** Short fingerprint of a text (to notice when the main-language text changed after it was translated). */
+export function srcHash(t: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}
+
+/** True when this text was translated from older main-language text (the main text changed since). */
+export const isStale = (site: Site, lang: string, item: TrItem): boolean => {
+  const h = site.trH?.[lang]?.[item.key];
+  return !!h && h !== srcHash(item.source);
+};
+
+/** Texts still to translate for a language: missing ones plus ones whose main text changed. */
+export function pendingItems(site: Site, lang: string, items?: TrItem[]): TrItem[] {
+  const m = site.tr?.[lang] || {};
+  return (items || [...collectStrings(site), ...uiItems(site)]).filter((i) => !(m[i.key] || '').trim() || isStale(site, lang, i));
+}
+
 export function trStats(site: Site, lang: string): { done: number; total: number } {
   const items = [...collectStrings(site), ...uiItems(site)];
-  const m = site.tr?.[lang] || {};
-  return { total: items.length, done: items.filter((i) => (m[i.key] || '').trim()).length };
+  const total = items.length;
+  return { total, done: total - pendingItems(site, lang, items).length };
 }
 
 /** Return the site as visitors of `lang` should see it: translated texts applied, small texts merged. Cheap (structural sharing). */

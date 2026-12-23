@@ -68,6 +68,7 @@ export interface Site {
   langs?: LangDef[];
   /** translations: tr[lang][key] = text. Keys look like `<sectionId>|<path>`, `<pageId>|@title`, `brand|tagline`, `ui|<key>` */
   tr?: Record<string, Record<string, string>>;
+  trH?: Record<string, Record<string, string>>; // lang -> key -> short fingerprint of the main text that was translated (to spot changed text)
   /** small built-in texts in the main language (buttons, labels). Missing keys use the English defaults. */
   ui?: Record<string, string>;
   /** floating WhatsApp button */
@@ -105,6 +106,7 @@ export interface Settings {
   aiProvider: 'openrouter' | 'claude';
   openrouterKey: string;
   openrouterModel: string;
+  autoTranslate?: boolean; // translate new and changed text automatically (needs an AI key; off unless true)
   claudeKey: string;
   claudeModel: string;
   supabaseUrl: string;
