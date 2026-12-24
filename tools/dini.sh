@@ -1,6 +1,6 @@
 #!/bin/bash
 # dini - one-word helper for the Oracle VM (phone friendly). Install: /usr/local/bin/dini
-VER="2.3"
+VER="2.4"
 NGX=${NGX:-/etc/nginx/sites-enabled}
 LE=${LE:-/etc/letsencrypt/live}
 LOGD=${LOGD:-/var/log/nginx}
@@ -9,7 +9,7 @@ ok(){ echo "  OK    $*"; }
 bad(){ echo "  FAIL  $*"; BAD=1; }
 confirm(){ local a; read -rp "$1Type '${2:-yes}' to continue: " a || { echo; echo "Cancelled. Nothing changed."; return 1; }
   [ "$a" = "${2:-yes}" ] || { echo "Cancelled. Nothing changed."; return 1; }; }
-freekb(){ df -Pk / | awk 'NR==2{print $4}'; }
+freekb(){ if [ -n "$DINI_FREEKB" ]; then echo "$DINI_FREEKB"; else df -Pk / | awk 'NR==2{print $4}'; fi; }
 hum(){ awk -v k="$1" 'BEGIN{if(k>=1048576)printf "%.1f GB",k/1048576;else if(k>=1024)printf "%.0f MB",k/1024;else printf "%d KB",k}'; }
 domains(){ { echo dinibuilder.duckdns.org; awk '$1=="server_name"{for(i=2;i<=NF;i++){gsub(";","",$i); if($i!="_") print $i}}' $NGX/site-* 2>/dev/null; } | sort -u; }
 
@@ -137,19 +137,201 @@ clean(){
   df -h / | awk 'NR==2{print "Disk: "$5" used, "$4" free"}'
 }
 
+# files that belong in a backup (relative to the VM root)
+bk_items(){
+  h=${DINI_HOMEREL:-${HOME#/}}
+  echo var/www/sites etc/nginx/sites-available etc/nginx/snippets etc/nginx/conf.d etc/nginx/.dinibuilder.htpasswd etc/letsencrypt etc/cron.d/dini-health usr/local/bin/dini usr/local/bin/dini-health.sh var/lib/dinihealth/history.csv var/lib/dinisync etc/systemd/system/dinisync.service $h/setup-builder.sh $h/health-setup.sh $h/add-site.sh
+}
+make_backup(){  # $1 = target file. Builds it next to the target, checks it can be read back, then moves it into place.
+  t="$1.part"
+  sudo tar -czf "$t" --ignore-failed-read -C "${ROOT:-/}" $(bk_items) 2>/dev/null
+  sudo chown "$(id -u):$(id -g)" "$t" 2>/dev/null; chmod 600 "$t" 2>/dev/null
+  if ! gzip -t "$t" 2>/dev/null || ! tar -tzf "$t" >/dev/null 2>&1; then rm -f "$t"; return 1; fi
+  mv -f "$t" "$1"
+}
 backup(){
   d=$HOME/backups; mkdir -p "$d"; chmod 700 "$d"
   [ "$(freekb)" -gt 400000 ] || { echo "Less than 400 MB free. Run: dini clean"; return 1; }
   f=$d/dini-backup-$(date +%Y%m%d-%H%M).tar.gz
   echo "Saving backup..."
-  h=${HOME#/}
-  sudo tar -czf "$f" --ignore-failed-read -C "${ROOT:-/}" var/www/sites etc/nginx/sites-available etc/nginx/snippets etc/nginx/conf.d etc/nginx/.dinibuilder.htpasswd etc/letsencrypt etc/cron.d/dini-health usr/local/bin/dini usr/local/bin/dini-health.sh var/lib/dinihealth/history.csv var/lib/dinisync etc/systemd/system/dinisync.service $h/setup-builder.sh $h/health-setup.sh $h/add-site.sh 2>/dev/null
-  sudo chown "$(id -u):$(id -g)" "$f"; chmod 600 "$f"
+  make_backup "$f" || { echo "The backup could not be saved or failed its check. Older backups were kept. Free space: $(hum "$(freekb)")"; return 1; }
   ls -1t "$d"/dini-backup-*.tar.gz 2>/dev/null | tail -n +6 | xargs -r rm -f
   echo "Saved: $f ($(du -h "$f" | cut -f1))"
+  bk_summary "$f"
+  echo "Checked: the file can be read back."
   echo "Newest 5 backups are kept in ~/backups."
-  echo "To copy it to your phone: Termius > SFTP > backups folder."
+  echo "IMPORTANT: copy it off this VM (Termius > SFTP > backups folder) to your phone or laptop."
   echo "It holds your certificate keys and login hash: keep it private (no WhatsApp or email)."
+}
+bk_summary(){  # $1 = file. Says what is inside.
+  l=$(tar -tzf "$1" 2>/dev/null)
+  ns=$(echo "$l" | grep -cE '^(\./)?var/www/sites/[^/]+/$')
+  np=$(echo "$l" | grep -E '^(\./)?var/lib/dinisync/[^/]+\.json$' | grep -vc 'index\.json')
+  nc=$(echo "$l" | grep -cE '^(\./)?etc/letsencrypt/live/[^/]+/$')
+  echo "  Inside: $ns site(s), $np project(s), $nc certificate(s), Nginx settings, login."
+}
+
+# ---------- restore ----------
+copy_over(){ # SRC_DIR DST_DIR: copy everything, replacing files that exist
+  [ -d "$1" ] || return 0; sudo mkdir -p "$2"; sudo cp -a "$1"/. "$2"/
+}
+copy_missing(){ # SRC_DIR DST_DIR: copy only files that are not there yet (never replaces anything)
+  [ -d "$1" ] || return 0
+  ( cd "$1" && find . -mindepth 1 \( -type f -o -type l \) -print0 ) | while IFS= read -r -d '' x; do
+    x=${x#./}
+    if [ ! -e "$2/$x" ] && [ ! -L "$2/$x" ]; then sudo mkdir -p "$(dirname "$2/$x")"; sudo cp -a "$1/$x" "$2/$x"; fi
+  done
+}
+bk_check(){ # $1 = file. Returns 0 only if it is a readable dini backup that holds nothing unexpected.
+  f="$1"
+  gzip -t "$f" 2>/dev/null && tar -tzf "$f" >/dev/null 2>&1 || { echo "That file is not a readable backup (damaged or not a .tar.gz)."; return 1; }
+  h=${DINI_HOMEREL:-${HOME#/}}
+  bad=$(tar -tzf "$f" 2>/dev/null | sed 's#^\./##' | awk -v h="$h" '
+    { p=$0; sub(/\/$/,"",p) }
+    p ~ /^\// || p ~ /(^|\/)\.\.(\/|$)/ { print "unsafe path: " $0; next }
+    p ~ /^(var\/www\/sites|etc\/nginx\/(sites-available|snippets|conf\.d)|etc\/letsencrypt|var\/lib\/dinisync|var\/lib\/dinihealth)(\/|$)/ { next }
+    p == "etc/nginx/.dinibuilder.htpasswd" || p == "etc/cron.d/dini-health" || p == "usr/local/bin/dini" || p == "usr/local/bin/dini-health.sh" || p == "etc/systemd/system/dinisync.service" { next }
+    p == "var/www" || p == "var/lib" || p == "etc" || p == "etc/nginx" || p == "usr" || p == "usr/local" || p == "usr/local/bin" || p == "etc/cron.d" || p == "etc/systemd" || p == "etc/systemd/system" || p == "var" { next }
+    p == h "/setup-builder.sh" || p == h "/health-setup.sh" || p == h "/add-site.sh" { next }
+    { print "unexpected file: " $0 }' | head -3)
+  [ -z "$bad" ] || { echo "This does not look like a dini backup, so nothing was restored:"; echo "$bad" | sed 's/^/  /'; return 1; }
+  # links: no hard links, no absolute targets, and ".." only for certificate links
+  badl=$(tar -tvzf "$f" 2>/dev/null | awk '
+    /^h/ { print "hard link: " $0; next }
+    /^l/ { i=index($0," -> "); t=substr($0,i+4); n=substr($0,1,i-1);
+           if (t ~ /^\//) print "absolute link: " t;
+           else if (t ~ /\.\./ && t !~ /^(\.\.\/){2}archive\/[^\/]+\/[^\/]+$/) print "link outside: " t }' | head -3)
+  [ -z "$badl" ] || { echo "This backup holds unsafe links, so nothing was restored:"; echo "$badl" | sed 's/^/  /'; return 1; }
+}
+
+restore_cmd(){
+  ST_DIR=""; NB_DIR=""
+  restore_run "$@"; rc=$?
+  [ -n "$ST_DIR" ] && sudo rm -rf "$ST_DIR"
+  [ -n "$NB_DIR" ] && sudo rm -rf "$NB_DIR"
+  return $rc
+}
+restore_run(){
+  f=""; part=all; listonly=0; yes=0; nb=""
+  for a in "$@"; do case $a in
+    all|sites|projects|nginx) part=$a;;
+    --list) listonly=1;;
+    --yes) yes=1;;
+    -*) echo "Unknown option $a. Try: dini help restore"; return 1;;
+    *) f=$a;;
+  esac; done
+  [ -n "$f" ] || f=$(ls -1t "$HOME"/backups/dini-backup-*.tar.gz 2>/dev/null | head -1)
+  [ -n "$f" ] && [ -f "$f" ] || { echo "No backup file found. Give the path:  dini restore /path/to/dini-backup-XXXX.tar.gz"; return 1; }
+  RT=${ROOT:-}; h=${DINI_HOMEREL:-${HOME#/}}
+  echo "== Backup: $f"
+  bk_check "$f" || return 1
+  echo "  Made: $(date -r "$f" '+%a %d %b %Y %H:%M')   Size: $(du -h "$f" | cut -f1)"
+  bk_summary "$f"
+  tar -tzf "$f" | sed 's#^\./##' | sed -n 's#^var/www/sites/\([^/]*\)/$#\1#p' | sed 's/^/    site: /'
+  [ "$listonly" = 1 ] && { echo "(Only listed. Nothing was changed.)"; return 0; }
+  # room for the temporary copy (+ safety copy of what is here now)
+  unc=$(gzip -l "$f" | awk 'NR==2{print $2}'); need=$(( unc/1024*13/10 + 204800 ))
+  [ "$(freekb)" -gt "$need" ] || { echo "Not enough free space to restore safely (need about $(hum $need), free $(hum "$(freekb)")). Run: dini clean"; return 1; }
+  echo
+  case $part in
+    all) echo "This will bring back: websites (replacing files with the same name), Nginx settings, login and certificates that are missing here, and projects if this VM has none yet.";;
+    sites) echo "This will bring back the websites only (files with the same name are replaced).";;
+    projects) echo "This will REPLACE the projects on this VM with the ones in the backup.";;
+    nginx) echo "This will replace the Nginx site settings with the ones in the backup (checked first, undone if invalid).";;
+  esac
+  echo "Before changing anything, what is here now is saved to ~/backups (dini-before-restore-...)."
+  [ "$yes" = 1 ] || confirm "" restore || return 1
+  d=$HOME/backups; mkdir -p "$d"; chmod 700 "$d"
+  pre=$d/dini-before-restore-$(date +%Y%m%d-%H%M%S).tar.gz
+  make_backup "$pre" || { echo "Could not save the current state first, so nothing was restored."; return 1; }
+  ls -1t "$d"/dini-before-restore-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f
+  echo "  Saved current state: $pre"
+  st=$(mktemp -d "$HOME/.dini-restore.XXXXXX") || return 1
+  ST_DIR=$st
+  sudo tar -xzf "$f" -C "$st" --numeric-owner || { echo "Could not unpack the backup. Nothing was changed."; return 1; }
+  R_SITES=0; R_PROJ=0; R_CERT=0; R_NGX=0
+  # websites
+  if [ "$part" = all ] || [ "$part" = sites ]; then
+    if [ -d "$st/var/www/sites" ]; then copy_over "$st/var/www/sites" "$RT/var/www/sites"; R_SITES=1; ok "websites restored"; else echo "  (no websites in this backup)"; fi
+  fi
+  # projects
+  if [ "$part" = all ] || [ "$part" = projects ]; then
+    sd=$RT/var/lib/dinisync
+    if [ -d "$st/var/lib/dinisync" ]; then
+      have=0; sudo test -s "$sd/index.json" && have=1
+      if [ "$part" = all ] && [ "$have" = 1 ]; then
+        echo "  Projects: this VM already has projects, so they were left as they are."
+        echo "            To replace them with the backup: dini restore $f projects"
+      else
+        was=0; systemctl is-active --quiet dinisync 2>/dev/null && { sudo systemctl stop dinisync; was=1; }
+        sudo mkdir -p "$sd"; sudo find "$sd" -mindepth 1 -delete
+        copy_over "$st/var/lib/dinisync" "$sd"
+        getent passwd dinisync >/dev/null 2>&1 && sudo chown -R dinisync:dinisync "$sd"
+        sudo chmod 700 "$sd"
+        [ "$was" = 1 ] && sudo systemctl start dinisync
+        R_PROJ=1; ok "projects restored"
+      fi
+    else echo "  (no projects in this backup)"; fi
+  fi
+  # certificates (only ones that are missing: an existing, newer certificate is never replaced)
+  if [ "$part" = all ] && [ -d "$st/etc/letsencrypt/live" ]; then
+    for dd in "$st"/etc/letsencrypt/live/*/; do
+      n=$(basename "$dd"); [ "$n" = "*" ] && continue
+      if [ -e "$RT/etc/letsencrypt/live/$n" ]; then echo "  Certificate for $n: kept the one already here"; continue; fi
+      copy_over "$st/etc/letsencrypt/archive/$n" "$RT/etc/letsencrypt/archive/$n"
+      copy_over "$dd" "$RT/etc/letsencrypt/live/$n"
+      [ -f "$st/etc/letsencrypt/renewal/$n.conf" ] && { sudo mkdir -p "$RT/etc/letsencrypt/renewal"; sudo cp -a "$st/etc/letsencrypt/renewal/$n.conf" "$RT/etc/letsencrypt/renewal/$n.conf"; }
+      R_CERT=1; ok "certificate restored for $n"
+    done
+    copy_missing "$st/etc/letsencrypt/accounts" "$RT/etc/letsencrypt/accounts"
+    copy_missing "$st/etc/letsencrypt/renewal-hooks" "$RT/etc/letsencrypt/renewal-hooks"
+  fi
+  # login, Nginx settings, helper scripts
+  if [ "$part" = all ] || [ "$part" = nginx ]; then
+    if [ "$part" = nginx ]; then nb=$(mktemp -d "$HOME/.dini-ngxbak.XXXXXX"); NB_DIR=$nb; sudo cp -a "$RT/etc/nginx/sites-available" "$nb/sa" 2>/dev/null; sudo cp -a "$RT/etc/nginx/snippets" "$nb/sn" 2>/dev/null; sudo cp -a "$RT/etc/nginx/conf.d" "$nb/cd" 2>/dev/null
+      cp_fn=copy_over; else cp_fn=copy_missing; fi
+    $cp_fn "$st/etc/nginx/sites-available" "$RT/etc/nginx/sites-available"
+    $cp_fn "$st/etc/nginx/snippets" "$RT/etc/nginx/snippets"
+    $cp_fn "$st/etc/nginx/conf.d" "$RT/etc/nginx/conf.d"
+    if [ -f "$st/etc/nginx/.dinibuilder.htpasswd" ] && { [ "$part" = nginx ] || [ ! -e "$RT/etc/nginx/.dinibuilder.htpasswd" ]; }; then
+      sudo cp -a "$st/etc/nginx/.dinibuilder.htpasswd" "$RT/etc/nginx/.dinibuilder.htpasswd"
+    fi
+    if [ "$part" = all ]; then
+      [ -d "$st/etc/cron.d" ] && copy_missing "$st/etc/cron.d" "$RT/etc/cron.d"
+      for x in usr/local/bin/dini-health.sh etc/systemd/system/dinisync.service $h/setup-builder.sh $h/health-setup.sh $h/add-site.sh; do
+        [ -f "$st/$x" ] && [ ! -e "$RT/$x" ] && { sudo mkdir -p "$(dirname "$RT/$x")"; sudo cp -a "$st/$x" "$RT/$x"; }
+      done
+      [ -f "$st/var/lib/dinihealth/history.csv" ] && [ ! -e "$RT/var/lib/dinihealth/history.csv" ] && { sudo mkdir -p "$RT/var/lib/dinihealth"; sudo cp -a "$st/var/lib/dinihealth/history.csv" "$RT/var/lib/dinihealth/history.csv"; }
+    fi
+    # switch the restored sites on
+    sudo mkdir -p "$RT/etc/nginx/sites-enabled"; newl=""
+    for x in $(tar -tzf "$f" | sed 's#^\./##' | sed -n 's#^etc/nginx/sites-available/\([^/]\+\)$#\1#p'); do
+      if [ ! -e "$RT/etc/nginx/sites-enabled/$x" ] && [ ! -L "$RT/etc/nginx/sites-enabled/$x" ]; then sudo ln -s "/etc/nginx/sites-available/$x" "$RT/etc/nginx/sites-enabled/$x"; newl="$newl $x"; fi
+    done
+    R_NGX=1
+    if sudo nginx -t >/dev/null 2>&1; then
+      ok "Nginx settings valid"
+    else
+      echo "  Nginx did not accept the restored settings. Undoing the Nginx part."
+      for x in $newl; do sudo rm -f "$RT/etc/nginx/sites-enabled/$x"; done
+      if [ -n "$nb" ] && [ -d "$nb" ]; then
+        [ -d "$nb/sa" ] && copy_over "$nb/sa" "$RT/etc/nginx/sites-available"
+        [ -d "$nb/sn" ] && copy_over "$nb/sn" "$RT/etc/nginx/snippets"
+        [ -d "$nb/cd" ] && copy_over "$nb/cd" "$RT/etc/nginx/conf.d"
+      fi
+      sudo nginx -t 2>&1 | tail -3 | sed 's/^/    /'
+      echo "  Websites and projects are restored. Nginx settings are as before. Your safety copy: $pre"
+      return 1
+    fi
+  fi
+  if [ "$R_NGX$R_CERT$R_SITES" != 000 ]; then
+    open_ports
+    if systemctl is-active --quiet nginx; then sudo systemctl reload nginx; else sudo systemctl start nginx 2>/dev/null; fi
+  fi
+  echo
+  echo "Restore finished. Check everything with: dini status"
+  echo "If a certificate shows few days left, run: dini certs test"
+  echo "Safety copy of what was here before: $pre"
 }
 
 zips(){
@@ -239,12 +421,23 @@ reboot_vm(){
   sudo systemctl reboot
 }
 
+self_update(){  # installs the newest dini from the downloaded builder files (keeps the old one as dini.old)
+  f=$(find "$HOME/dinisite-builder-src" -maxdepth 3 -name dini.sh -not -path '*/node_modules/*' 2>/dev/null | head -1)
+  [ -n "$f" ] || return 0
+  bash -n "$f" 2>/dev/null || { echo "  (the new dini file has an error, so the current one was kept)"; return 0; }
+  grep -q '^VER=' "$f" || { echo "  (the new dini file looks wrong, so the current one was kept)"; return 0; }
+  t=${DINI_TARGET:-/usr/local/bin/dini}
+  cmp -s "$f" "$t" && return 0
+  sudo cp -a "$t" "$t.old" 2>/dev/null
+  sudo install -m 755 "$f" "$t" && echo "  dini updated to $(grep -m1 '^VER=' "$f" | cut -d'"' -f2)"
+}
+
 update(){
   echo "Updating the builder. Keep the screen on, takes a few minutes."
   if command -v tmux >/dev/null && [ -z "$TMUX" ]; then
-    tmux new-session -A -s dini-update "bash $HOME/setup-builder.sh; echo; read -rp 'Finished. Press Enter to close. '"
+    tmux new-session -A -s dini-update "bash $HOME/setup-builder.sh; $SELF selfupdate; echo; read -rp 'Finished. Press Enter to close. '"
   else
-    bash $HOME/setup-builder.sh
+    bash $HOME/setup-builder.sh && self_update
   fi
 }
 
@@ -271,7 +464,8 @@ SITES
   remove DOMAIN     Remove a site (asks you to type the domain)
 MAINTAIN
   clean             Free disk space (asks first)
-  backup            Save sites, certificates and settings to ~/backups
+  backup            Save sites, projects, certificates and settings to ~/backups
+  restore [FILE]    Bring a backup back (repair, or on a new VM). Asks first; saves the current state before
   upgrade           Install Ubuntu updates (asks first)
   reboot            Restart the VM (you type "reboot" to confirm)
   update            Update the builder app
@@ -296,10 +490,11 @@ H
   add) echo "dini add DOMAIN ZIP - hosts a website ZIP on a domain (gets the HTTPS certificate too). Run again with a new ZIP to update it. Example: dini add rison1.duckdns.org ~/rison-website.zip" ;;
   remove) echo "dini remove DOMAIN - removes a site. You must type the domain to confirm." ;;
   clean) echo "dini clean - removes package download files, old logs and temp files, and the npm cache. Never touches sites or certificates. Asks you to type 'yes' first." ;;
-  backup) echo "dini backup - saves sites, Nginx settings, certificates, helper scripts and health history to ~/backups. Keeps the newest 5. The file is private to you." ;;
+  backup) echo "dini backup - saves websites, your editable projects (device sync), Nginx settings, login, certificates, helper scripts and health history to ~/backups, checks the file can be read back, keeps the newest 5. Copy it off the VM! The file is private to you." ;;
+  restore) echo "dini restore [FILE] [all|sites|projects|nginx] [--list] - brings a backup back. No FILE = the newest in ~/backups. 'all' restores websites, missing certificates/login/settings, and projects if the VM has none. 'sites' or 'projects' restores only that part (projects REPLACES current ones). 'nginx' replaces the site settings (undone if Nginx rejects them). --list shows what is inside and changes nothing. First it saves the current state to ~/backups/dini-before-restore-..., then asks you to type 'restore'. For a NEW VM use tools/oracle-recover.sh (see RECOVERY.md)." ;;
   upgrade) echo "dini upgrade - lists waiting Ubuntu updates, asks 'yes', installs them, then runs status. Runs in tmux so a dropped connection will not stop it (run dini upgrade again to reconnect)." ;;
   reboot) echo "dini reboot - restarts the VM. Type 'reboot' to confirm. Sites are offline about 1-2 minutes. Firewall rules are saved first." ;;
-  update) echo "dini update - updates the builder app from GitHub (runs your setup-builder.sh). Runs in tmux." ;;
+  update) echo "dini update - updates the builder app from GitHub (runs your setup-builder.sh) and then installs the newest dini helper too. Runs in tmux." ;;
   *) echo "No help for '$1'. Try: dini help" ;;
   esac
 }
@@ -337,8 +532,10 @@ case "$cmd" in
   add|remove) bash "$HOME/add-site.sh" "$cmd" "$@";;
   clean) clean;;
   backup) backup;;
+  restore) restore_cmd "$@";;
   upgrade) upgrade;;
   reboot) reboot_vm;;
   update) update;;
+  selfupdate) self_update;;
   *) echo "dini: unknown command '$cmd'"; echo "Try: dini help"; exit 1;;
 esac

@@ -320,3 +320,5 @@ details{margin:.6rem 0}summary{cursor:pointer;font-weight:600;padding:.3rem 0}
 .stale{font-style:normal;color:var(--warn,#b45309);font-weight:600;font-size:.78rem}
 .keyhelp ol{margin:.4rem 0 .4rem 1.2rem;padding:0}.keyhelp li{margin:.15rem 0}
 .switch.autotr{margin:.6rem 0 .2rem}
+
+.rec-box{margin-top:.6rem;border-top:1px solid var(--line);padding-top:.7rem;font-size:.85rem}.rec-box summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:.4rem}.rec-body{display:grid;gap:.4rem;min-width:0}.rec-body h4{margin:.7rem 0 0;font-size:.9rem}.rec-body small{color:var(--mut)}.rec-body ul,.rec-body ol{margin:0;padding-left:1.2rem;display:grid;gap:.2rem}.rcmd{display:flex;align-items:center;gap:.5rem;min-width:0}.rcmd code{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;word-break:break-all;background:var(--soft,rgba(127,127,127,.12));padding:.35rem .5rem;border-radius:6px;font-size:.78rem}.rcmd .btn{flex:none}

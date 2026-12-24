@@ -7,6 +7,7 @@ import { setSyncEnabled, syncNow, useSync } from '../lib/sync';
 import { clampLimit, LIMIT_RANGE, type LimitKey } from '../lib/limits';
 import { CopyBtn, Field, Modal } from './common';
 import { SyncSpace } from './SyncSpace';
+import { Recovery } from './Recovery';
 
 function LimitInput({ k, label, value, onSave }: { k: LimitKey; label: string; value: number; onSave: (v: number) => void }) {
   const [t, setT] = useState(String(value));
@@ -157,6 +158,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           )}
         </div>
       )}
+      <Recovery />
       <div className="about-box" aria-label="About">
         <b>DiniSite Builder</b>
         <div className="about-ver"><span>{VERSION_LINE}</span><CopyBtn text={VERSION_LINE} label="Copy" /></div>
