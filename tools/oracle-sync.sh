@@ -9,7 +9,7 @@ SRC="$HERE/sync/server.mjs"
 CONF="$R/etc/nginx/sites-available/dinibuilder"
 SNIP="$R/etc/nginx/snippets/dinibuilder-sync.conf"
 UNIT="$R/etc/systemd/system/dinisync.service"
-[ -f "$SRC" ] || { echo "Cannot find $SRC. Run: dini update   (it downloads the newest builder files first)"; exit 1; }
+[ -f "$SRC" ] && [ -f "$HERE/sync/deploy.mjs" ] || { echo "Cannot find $SRC. Run: dini update   (it downloads the newest builder files first)"; exit 1; }
 [ -f "$CONF" ] || { echo "Builder site not found. Run setup-builder.sh first."; exit 1; }
 NODE="$(command -v node || true)"; [ -n "$NODE" ] || { echo "Node.js is missing. Run setup-builder.sh first."; exit 1; }
 grep -q 'snippets/dinibuilder-' "$CONF" || { echo "Your Nginx file has no snippets line. Run: dini update   then try again."; exit 1; }
@@ -18,6 +18,7 @@ echo "== 1/4 Sync server files"
 getent passwd dinisync >/dev/null || sudo useradd --system --no-create-home --shell /usr/sbin/nologin dinisync
 sudo mkdir -p "$R/opt/dinisync" "$R/var/lib/dinisync"
 sudo install -m 644 "$SRC" "$R/opt/dinisync/server.mjs"
+sudo install -m 644 "$HERE/sync/deploy.mjs" "$R/opt/dinisync/deploy.mjs"
 sudo chown -R dinisync:dinisync "$R/var/lib/dinisync" 2>/dev/null || true
 sudo chmod 700 "$R/var/lib/dinisync"
 

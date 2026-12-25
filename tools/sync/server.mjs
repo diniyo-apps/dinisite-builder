@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { handleDeploy } from './deploy.mjs';
 
 const PORT = Number(process.env.PORT) || 8787;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -121,6 +122,7 @@ async function handle(req, res) {
   let p = url.pathname.replace(/^\/api\/sync/, '') || '/';
   if (req.headers['x-ds-sync'] !== '1') return json(res, 400, { ok: false, error: 'missing sync header' });
 
+  if (p.startsWith('/deploy/') && await handleDeploy(req, res, p, url, json)) return;
   if (req.method === 'GET' && p === '/ping') return json(res, 200, { ok: true, v: 1, items: Object.keys(items).length });
   if (req.method === 'GET' && p === '/list') return json(res, 200, { ok: true, serverTime: Date.now(), items: Object.values(items) });
 

@@ -15,6 +15,8 @@ export function Recovery() {
         <small>On the VM run these. This also installs backup and restore.</small>
         <Cmd c="dini update" />
         <Cmd c="dini sync install" />
+        <small>Only for “Deploy to this VM” (first time, or after a VM rebuild):</small>
+        <Cmd c="dini deploy install" />
 
         <h4>Every month (2 minutes)</h4>
         <Cmd c="dini backup" />

@@ -1,6 +1,6 @@
 #!/bin/bash
 # dini - one-word helper for the Oracle VM (phone friendly). Install: /usr/local/bin/dini
-VER="2.4"
+VER="2.5"
 NGX=${NGX:-/etc/nginx/sites-enabled}
 LE=${LE:-/etc/letsencrypt/live}
 LOGD=${LOGD:-/var/log/nginx}
@@ -360,6 +360,36 @@ zips(){
   esac
 }
 
+deploy_cmd(){
+  D=${DEPLOY_DIR:-/var/lib/dinideploy}
+  case "$1" in
+  install)
+    f=$(find "$HOME/dinisite-builder-src" -maxdepth 3 -name oracle-deploy.sh 2>/dev/null | head -1)
+    [ -n "$f" ] || { echo "Installer not found. Upload the new builder zip to GitHub, run: dini update, then try again."; return 1; }
+    bash "$f";;
+  on|off)
+    [ -d "$D" ] || { echo "Deploy is not installed. Run: dini deploy install"; return 1; }
+    if [ "$1" = on ]; then
+      if [ -f "$D/enabled.off" ]; then sudo mv -f "$D/enabled.off" "$D/enabled"; else sudo touch "$D/enabled"; fi; sudo chown dinisync:dinisync "$D/enabled" 2>/dev/null || true
+      ok "Deploy switched on"
+    else
+      [ -f "$D/enabled" ] && sudo mv -f "$D/enabled" "$D/enabled.off"; ok "Deploy switched off (the builder hides the button). Switch on again: dini deploy on"
+    fi;;
+  ""|status)
+    [ -d "$D" ] || { echo "Deploy is not installed. Run: dini sync install  then: dini deploy install"; return 1; }
+    echo "== Deploy to this VM"
+    if [ -f "$D/enabled" ]; then ok "switched on"; else bad "switched off (dini deploy on)"; fi
+    if systemctl is-active --quiet dinideploy.path 2>/dev/null; then ok "worker waiting for uploads"; else bad "worker is NOT running (run: dini deploy install)"; fi
+    if systemctl is-active --quiet dinideploy.service 2>/dev/null; then echo "  A deploy is running now."; fi
+    echo "  Last deploys:"
+    ls -1t "$D/status" 2>/dev/null | grep '\.json$' | head -5 | while read -r s; do
+      sudo cat "$D/status/$s" 2>/dev/null | sed -E 's/.*"state":"([a-z]+)".*"domain":"([^"]+)".*/    \2: \1/' | head -1
+    done
+    echo "  Older versions kept for rollback: $(ls -1 /var/www/.dinideploy-prev 2>/dev/null | wc -l) site(s), $(sudo du -sh /var/www/.dinideploy-prev 2>/dev/null | cut -f1)";;
+  *) echo "Usage: dini deploy [status|install|on|off]";;
+  esac
+}
+
 sync_cmd(){
   D=${SYNC_DIR:-/var/lib/dinisync}
   case "$1" in
@@ -458,6 +488,7 @@ FILES
   zips [clean [DAYS]]         List old site ZIPs in your home folder, or delete those older than DAYS (default 7)
 DEVICE SYNC
   sync [status|clean|limits|install|fix]   Check, free space, set limits, install or restart sync
+  deploy [status|install|on|off]           'Deploy to this VM' button of the builder
 SITES
   sites             List your sites
   add DOMAIN ZIP    Add a site (or update it with a new ZIP)
@@ -490,6 +521,7 @@ H
   add) echo "dini add DOMAIN ZIP - hosts a website ZIP on a domain (gets the HTTPS certificate too). Run again with a new ZIP to update it. Example: dini add rison1.duckdns.org ~/rison-website.zip" ;;
   remove) echo "dini remove DOMAIN - removes a site. You must type the domain to confirm." ;;
   clean) echo "dini clean - removes package download files, old logs and temp files, and the npm cache. Never touches sites or certificates. Asks you to type 'yes' first." ;;
+  deploy) echo "dini deploy - the builder button 'Deploy to this VM'. 'dini deploy install' sets it up (after dini sync install). 'dini deploy status' shows it and the last deploys. 'dini deploy off' / 'on' hides or shows the button. Every deploy keeps the old version for one-tap rollback in the builder." ;;
   backup) echo "dini backup - saves websites, your editable projects (device sync), Nginx settings, login, certificates, helper scripts and health history to ~/backups, checks the file can be read back, keeps the newest 5. Copy it off the VM! The file is private to you." ;;
   restore) echo "dini restore [FILE] [all|sites|projects|nginx] [--list] - brings a backup back. No FILE = the newest in ~/backups. 'all' restores websites, missing certificates/login/settings, and projects if the VM has none. 'sites' or 'projects' restores only that part (projects REPLACES current ones). 'nginx' replaces the site settings (undone if Nginx rejects them). --list shows what is inside and changes nothing. First it saves the current state to ~/backups/dini-before-restore-..., then asks you to type 'restore'. For a NEW VM use tools/oracle-recover.sh (see RECOVERY.md)." ;;
   upgrade) echo "dini upgrade - lists waiting Ubuntu updates, asks 'yes', installs them, then runs status. Runs in tmux so a dropped connection will not stop it (run dini upgrade again to reconnect)." ;;
@@ -528,6 +560,7 @@ case "$cmd" in
   disk) disk;;
   zips) zips "$@";;
   sync) sync_cmd "$@";;
+  deploy) deploy_cmd "$@";;
   sites) bash "$HOME/add-site.sh" list;;
   add|remove) bash "$HOME/add-site.sh" "$cmd" "$@";;
   clean) clean;;

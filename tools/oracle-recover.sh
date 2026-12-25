@@ -10,6 +10,7 @@ SRC="$HOME/dinisite-builder-src"
 DINI_BIN="${DINI_BIN:-/usr/local/bin/dini}"      # (tests replace these three)
 SETUP_SH="${SETUP_SH:-$HOME/setup-builder.sh}"
 SYNC_SH="${SYNC_SH:-}"
+DEPLOY_SH="${DEPLOY_SH:-}"
 say() { printf '\n== %s ==\n' "$1"; }
 die() { echo "STOP: $*" >&2; exit 1; }
 
@@ -65,8 +66,9 @@ fi
 say "6/8 Build the builder and set up the web server (a few minutes)"
 bash "$SETUP_SH"
 
-say "7/8 Device sync"
+say "7/8 Device sync and Deploy to this VM"
 bash "${SYNC_SH:-$TOOLS/oracle-sync.sh}"
+bash "${DEPLOY_SH:-$TOOLS/oracle-deploy.sh}" || echo "  (Deploy to this VM setup skipped: run later with: dini deploy install)"
 
 say "8/8 Check"
 [ -f "$HOME/health-setup.sh" ] && { bash "$HOME/health-setup.sh" || echo "  (health page setup skipped: run it later if you need it)"; }

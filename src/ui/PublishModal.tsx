@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { deployInfo, type DeployInfo } from '../lib/deploy';
+import { DeployPanel } from './Deploy';
 import { buildFiles, buildZip, publishGithub, publishVercel } from '../lib/exporter';
 import { useStore } from '../lib/store';
 import { bytes, download } from '../lib/util';
@@ -11,6 +13,8 @@ export function PublishModal({ onClose, openSettings }: { onClose: () => void; o
   const [url, setUrl] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [dep, setDep] = useState<DeployInfo | null>(null);
+  useEffect(() => { let on = true; deployInfo().then((i) => { if (on && i?.enabled) setDep(i); }); return () => { on = false; }; }, []);
 
   const files = buildFiles(site);
   const total = Object.values(files).reduce<number>((n, c) => n + (typeof c === 'string' ? new Blob([c]).size : c.length), 0);
@@ -49,6 +53,7 @@ export function PublishModal({ onClose, openSettings }: { onClose: () => void; o
       </div>
 
       <div className="pub-grid">
+        {dep && <DeployPanel first={dep} files={files} total={total} />}
         <section className="pub">
           <h3>⬇ Download ZIP</h3>
           <p className="muted">Clean HTML + CSS, images as real files, sitemap, robots.txt and a 404 page. Works on any host.</p>

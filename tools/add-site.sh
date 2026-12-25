@@ -72,26 +72,35 @@ esac
 
 D="${1:-}"; ZIP="${2:-}"
 valid_domain "$D" || { echo "'$D' does not look like a domain name (example: mysite1.duckdns.org)."; exit 1; }
-[ -f "$ZIP" ] || { echo "Cannot find the ZIP file: $ZIP"; exit 1; }
 S="$(slug "$D")"
+# ADD_SITE_KEEP_FILES=1 (used by "Deploy to this VM"): the files are already in place, only set up the web address and HTTPS.
+if [ -n "${ADD_SITE_KEEP_FILES:-}" ]; then
+  [ -f "$SITES_DIR/$S/index.html" ] || { echo "The site files for $D are not in place."; exit 1; }
+else
+  [ -f "$ZIP" ] || { echo "Cannot find the ZIP file: $ZIP"; exit 1; }
+fi
 
 echo "== 1/5 Tools =="
 command -v unzip >/dev/null || { sudo apt-get update -qq; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq unzip >/dev/null; }
 command -v certbot >/dev/null || { sudo apt-get update -qq; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq certbot >/dev/null; }
 
-echo "== 2/5 Unpack the website =="
-TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-unzip -q "$ZIP" -d "$TMP"
-if [ ! -f "$TMP/index.html" ]; then   # ZIP has one top folder? use it
-  ONE="$(find "$TMP" -mindepth 1 -maxdepth 1 -type d | head -2)"
-  if [ "$(echo "$ONE" | wc -l)" = 1 ] && [ -f "$ONE/index.html" ]; then TMP2="$ONE"; else echo "This ZIP has no index.html. Export the website ZIP from the builder (not the project file)."; exit 1; fi
-else TMP2="$TMP"; fi
-sudo mkdir -p "$SITES_DIR/$S" "$ACME"
-sudo find "$SITES_DIR/$S" -mindepth 1 -delete
-sudo cp -r "$TMP2"/. "$SITES_DIR/$S"/
-sudo find "$SITES_DIR/$S" -type d -exec chmod 755 {} +; sudo find "$SITES_DIR/$S" -type f -exec chmod 644 {} +
-sudo chown -R www-data:www-data "$SITES_DIR/$S"
-echo "   $(find "$SITES_DIR/$S" -type f | wc -l) files"
+if [ -n "${ADD_SITE_KEEP_FILES:-}" ]; then
+  echo "== 2/5 Website files already in place =="; sudo mkdir -p "$ACME"
+else
+  echo "== 2/5 Unpack the website =="
+  TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+  unzip -q "$ZIP" -d "$TMP"
+  if [ ! -f "$TMP/index.html" ]; then   # ZIP has one top folder? use it
+    ONE="$(find "$TMP" -mindepth 1 -maxdepth 1 -type d | head -2)"
+    if [ "$(echo "$ONE" | wc -l)" = 1 ] && [ -f "$ONE/index.html" ]; then TMP2="$ONE"; else echo "This ZIP has no index.html. Export the website ZIP from the builder (not the project file)."; exit 1; fi
+  else TMP2="$TMP"; fi
+  sudo mkdir -p "$SITES_DIR/$S" "$ACME"
+  sudo find "$SITES_DIR/$S" -mindepth 1 -delete
+  sudo cp -r "$TMP2"/. "$SITES_DIR/$S"/
+  sudo find "$SITES_DIR/$S" -type d -exec chmod 755 {} +; sudo find "$SITES_DIR/$S" -type f -exec chmod 644 {} +
+  sudo chown -R www-data:www-data "$SITES_DIR/$S"
+  echo "   $(find "$SITES_DIR/$S" -type f | wc -l) files"
+fi
 
 echo "== 3/5 Web address =="
 NAMES="$D"
