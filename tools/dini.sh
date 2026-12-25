@@ -1,6 +1,6 @@
 #!/bin/bash
 # dini - one-word helper for the Oracle VM (phone friendly). Install: /usr/local/bin/dini
-VER="2.5"
+VER="2.5.1"
 NGX=${NGX:-/etc/nginx/sites-enabled}
 LE=${LE:-/etc/letsencrypt/live}
 LOGD=${LOGD:-/var/log/nginx}
@@ -370,19 +370,19 @@ deploy_cmd(){
   on|off)
     [ -d "$D" ] || { echo "Deploy is not installed. Run: dini deploy install"; return 1; }
     if [ "$1" = on ]; then
-      if [ -f "$D/enabled.off" ]; then sudo mv -f "$D/enabled.off" "$D/enabled"; else sudo touch "$D/enabled"; fi; sudo chown dinisync:dinisync "$D/enabled" 2>/dev/null || true
+      if sudo test -f "$D/enabled.off"; then sudo mv -f "$D/enabled.off" "$D/enabled"; else sudo touch "$D/enabled"; fi; sudo chown dinisync:dinisync "$D/enabled" 2>/dev/null || true
       ok "Deploy switched on"
     else
-      [ -f "$D/enabled" ] && sudo mv -f "$D/enabled" "$D/enabled.off"; ok "Deploy switched off (the builder hides the button). Switch on again: dini deploy on"
+      sudo test -f "$D/enabled" && sudo mv -f "$D/enabled" "$D/enabled.off"; ok "Deploy switched off (the builder hides the button). Switch on again: dini deploy on"
     fi;;
   ""|status)
     [ -d "$D" ] || { echo "Deploy is not installed. Run: dini sync install  then: dini deploy install"; return 1; }
     echo "== Deploy to this VM"
-    if [ -f "$D/enabled" ]; then ok "switched on"; else bad "switched off (dini deploy on)"; fi
+    if sudo test -f "$D/enabled"; then ok "switched on"; else bad "switched off (dini deploy on)"; fi
     if systemctl is-active --quiet dinideploy.path 2>/dev/null; then ok "worker waiting for uploads"; else bad "worker is NOT running (run: dini deploy install)"; fi
     if systemctl is-active --quiet dinideploy.service 2>/dev/null; then echo "  A deploy is running now."; fi
     echo "  Last deploys:"
-    ls -1t "$D/status" 2>/dev/null | grep '\.json$' | head -5 | while read -r s; do
+    sudo ls -1t "$D/status" 2>/dev/null | grep '\.json$' | head -5 | while read -r s; do
       sudo cat "$D/status/$s" 2>/dev/null | sed -E 's/.*"state":"([a-z]+)".*"domain":"([^"]+)".*/    \2: \1/' | head -1
     done
     echo "  Older versions kept for rollback: $(ls -1 /var/www/.dinideploy-prev 2>/dev/null | wc -l) site(s), $(sudo du -sh /var/www/.dinideploy-prev 2>/dev/null | cut -f1)";;

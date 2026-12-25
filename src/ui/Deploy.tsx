@@ -34,6 +34,8 @@ export function DeployPanel({ first, files, total }: { first: DeployInfo; files:
   const [phase, setPhase] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle');
   const [msg, setMsg] = useState('');
   const [blockHealth, setBlockHealth] = useState<Health | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [checkedAt, setCheckedAt] = useState(() => Date.now());
   const live = useRef(true);
   useEffect(() => () => { live.current = false; }, []);
 
@@ -43,7 +45,13 @@ export function DeployPanel({ first, files, total }: { first: DeployInfo; files:
   const cur = sites.find((s) => s.domain === target);
   const big = bigImages(files);
 
-  const refresh = async () => { const i = await deployInfo({ size: total, mode, domain: domOk ? domain : '' }); if (i?.enabled && live.current) setInfo(i); };
+  const refresh = async () => {
+    if (live.current) setChecking(true);
+    const [i] = await Promise.all([deployInfo({ size: total, mode, domain: domOk ? domain : '' }), new Promise((r) => setTimeout(r, 500))]);   // 0.5 s minimum so the change is visible
+    if (!live.current) return;
+    if (i?.enabled) { setInfo(i); setBlockHealth(null); setCheckedAt(Date.now()); }
+    setChecking(false);
+  };
   useEffect(() => { if (phase === 'busy') return; const t = setTimeout(refresh, 450); return () => clearTimeout(t); }, [target, domain, phase]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { if (domOk) localStorage.setItem(key(site.id), domain); } catch {} }, [domain, domOk, site.id]);
 
@@ -108,7 +116,8 @@ export function DeployPanel({ first, files, total }: { first: DeployInfo; files:
       <div className="dep-actions">
         <button className="btn primary" onClick={deploy} disabled={busy || blocked || !domOk}>{mode === 'replace' ? 'Replace this site' : 'Create site'}</button>
         {mode === 'replace' && cur?.hasPrev && <button className="btn ghost" onClick={rollback} disabled={busy || blocked}>↩ Go back to the older version</button>}
-        <button className="btn ghost sm" onClick={refresh} disabled={busy}>Check again</button>
+        <button className="btn ghost sm" onClick={refresh} disabled={busy || checking}>{checking ? 'Checking…' : 'Check again'}</button>
+        <small className="muted dep-time" role="status">{checking ? 'Asking your VM…' : 'Checked at ' + new Date(checkedAt).toLocaleTimeString()}</small>
       </div>
       {busy && job && (
         <div className="logbox" role="status" aria-live="polite">
