@@ -1,4 +1,4 @@
-# Sync between devices (v1.9.1)
+# Sync between devices (v1.9.2)
 
 Your projects stay the same on laptop and phone, with no import or export.
 It works only on the **Oracle address** (https://dinibuilder.duckdns.org). The Vercel address and the office laptop do not sync.

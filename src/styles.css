@@ -44,7 +44,7 @@ input[type=range]{width:100%;accent-color:var(--brand)}
 .chip.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--panel))}
 .chip i{width:14px;height:14px;border-radius:50%;display:inline-block}
 .chips.big .chip{padding:.55rem 1.1rem}
-.switch{display:inline-flex;align-items:center;gap:.55rem;cursor:pointer;font-weight:500}
+.switch{display:inline-flex;align-items:center;gap:.55rem;cursor:pointer;font-weight:500;position:relative}
 .switch.row{display:flex;margin:.4rem 0}
 .switch input{position:absolute;opacity:0;width:1px;height:1px}
 .switch i{width:38px;height:22px;border-radius:99px;background:var(--line);position:relative;transition:background .2s;flex:none}
@@ -138,7 +138,7 @@ details{margin:.6rem 0}summary{cursor:pointer;font-weight:600;padding:.3rem 0}
 .devs{flex:none}.devs button{padding:.3rem .6rem}
 .mtabs{display:none}
 .ed-body{flex:1;display:grid;grid-template-columns:320px minmax(0,1fr) 340px;min-height:0}
-.ed-left,.ed-right{background:var(--panel);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.ed-left,.ed-right{background:var(--panel);overflow:hidden;overflow:clip;display:flex;flex-direction:column;min-height:0}
 .ed-left{border-right:1px solid var(--line)}.ed-right{border-left:1px solid var(--line);position:relative}
 .ptabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
 .ptabs button{border:0;background:transparent;padding:.55rem .2rem;cursor:pointer;display:grid;gap:0;justify-items:center;font-size:.72rem;font-weight:600;color:var(--mut);border-bottom:3px solid transparent}
