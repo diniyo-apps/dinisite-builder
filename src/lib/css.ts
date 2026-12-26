@@ -177,6 +177,10 @@ html[data-style=editorial] .pcard{border-radius:2px;box-shadow:none}
 .edit .fabs{pointer-events:none}
 html.has-fabs footer.sec{padding-bottom:calc(var(--pad) + 4.5rem)}
 html.has-fabs body>main:last-child{padding-bottom:4.5rem}
+html.has-aichat footer.sec{padding-bottom:calc(var(--pad) + 4.5rem)}
+html.has-aichat body>main:last-child{padding-bottom:4.5rem}
+html.has-fabs.has-aichat footer.sec{padding-bottom:calc(var(--pad) + 8.5rem)}
+html.has-fabs.has-aichat body>main:last-child{padding-bottom:8.5rem}
 dialog.enq{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);width:min(94vw,520px);max-height:88vh;padding:0;box-shadow:0 24px 70px rgba(0,0,0,.4)}
 dialog.enq::backdrop{background:rgba(8,10,25,.55)}
 .enq-in{padding:1.2rem 1.3rem 1.3rem;display:grid;gap:.9rem}

@@ -60,7 +60,7 @@ interface Store {
   setTokens(p: Partial<Tokens>): void;
   applyPalette(p: Partial<Tokens>): void;
   setBrand(p: Partial<Brand>): void;
-  setSiteMeta(p: Partial<Pick<Site, 'name' | 'lang' | 'siteUrl' | 'storage' | 'guide' | 'legal' | 'chat'>>): void;
+  setSiteMeta(p: Partial<Pick<Site, 'name' | 'lang' | 'siteUrl' | 'storage' | 'guide' | 'legal' | 'chat' | 'aiChat'>>): void;
   addPage(name: string): void;
   addPrivacyPage(): void;
   refreshPrivacy(): void;

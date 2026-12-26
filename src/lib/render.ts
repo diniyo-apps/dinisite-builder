@@ -324,6 +324,19 @@ const siteHasEnquiry = (site: Site) => site.pages.some((p) => p.sections.some((s
 /** True when pages carry the floating buttons (so the footer gets room and the script is added). */
 export const hasFabs = (site: Site) => (!!site.chat?.on && !!waDigits(site)) || siteHasEnquiry(site);
 
+export const AI_CHAT_SERVER = 'https://dini-mcp.duckdns.org';
+const SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
+/** Server address if it is a plain https address, otherwise ''. */
+export const chatServer = (v: string) => { const s = String(v || '').trim().replace(/\/+$/, ''); return /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(s) ? s : ''; };
+/** True when this page gets the AI chat script. */
+export const hasAiChat = (site: Site, page: Page) => !!site.aiChat?.on && page.chat !== 'off' && !!chatServer(site.aiChat.server) && SLUG.test(site.aiChat.business);
+function aiChatTag(site: Site, page: Page): string {
+  if (!hasAiChat(site, page)) return '';
+  const a = site.aiChat!;
+  const topic = page.chat && SLUG.test(page.chat) ? ` data-portfolio="${page.chat}"` : '';
+  return `<script src="${esc(chatServer(a.server))}/widget.js" data-business="${a.business}"${topic} data-side="${a.side === 'left' ? 'left' : 'right'}" data-theme="page" defer></script>\n`;
+}
+
 const WA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20.5l1.7-5.5A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 8.5c0 3.4 2.6 6 6 6l1.3-1.6-2-1-1 .7a4 4 0 0 1-1.6-1.6l.7-1-1-2z" fill="currentColor" stroke="none"/></svg>';
 
 function fabs(c: Ctx): string {
@@ -425,7 +438,7 @@ export function renderDocument(site0: Site, page0: Page, pageHref?: (p: Page) =>
   const sfCss = sf ? `<style>:root{--fh:'${sf.family}',${stack(t.headingFont)};--fb:'${sf.family}',${stack(t.bodyFont)}}</style>` : '';
   const needJs = hasFabs(site);
   return `<!doctype html>
-<html lang="${esc(a.lang)}" dir="${a.dir}" data-theme="${a.theme}" data-style="${a.style}" data-allow-toggle="${a.allowToggle}"${a.cls ? ` class="${a.cls}"` : ''}>
+<html lang="${esc(a.lang)}" dir="${a.dir}" data-theme="${a.theme}" data-style="${a.style}" data-allow-toggle="${a.allowToggle}"${a.cls || hasAiChat(site, page) ? ` class="${[a.cls, hasAiChat(site, page) ? 'has-aichat' : ''].filter(Boolean).join(' ')}"` : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -446,7 +459,7 @@ ${fonts || sfHref ? `<link rel="preconnect" href="https://fonts.googleapis.com">
 <body>
 ${renderBody(site, page, false, pageHref || pageFile, lang)}
 <script>${SITE_JS}</script>
-${needJs ? `<script>${ENQ_JS}</script>\n` : ''}${cookieBanner(site, page, ui)}</body>
+${needJs ? `<script>${ENQ_JS}</script>\n` : ''}${aiChatTag(site, page)}${cookieBanner(site, page, ui)}</body>
 </html>
 `;
 }

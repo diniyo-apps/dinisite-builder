@@ -39,3 +39,7 @@ Vercel: dinisite-builder.vercel.app. Oracle VM (Ubuntu 24.04, ~954 MB RAM): http
 ## Open items
 User to: update to latest and re-test the WhatsApp switch on phone; do a real test deploy to rison1 and test rollback; `dini reboot` at a quiet time.
 Ideas not done: `dini top`, `dini bigfiles`, fail2ban auto-ban (parked), booking forms, blog, gallery zoom, Google Maps and hours.
+
+## v1.10.0: AI chat
+Site panel > "AI chat assistant" adds `<server>/widget.js` to published pages (not the editor preview). Page.chat = portfolio name, '' (all) or 'off'.
+The widget is served by the dini-mcp server (repo diniyo-apps/dini-mcp) and sits above `.fabs` and the cookie notice. Test: `tests/aichat.cjs`.

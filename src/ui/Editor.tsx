@@ -7,7 +7,7 @@ import { BLOCKS, getBlock } from '../lib/blocks';
 import type { BlockType } from '../types';
 import { BONUS, DESIGN_TIPS, GUIDE, guideProgress, stepDone } from '../lib/guide';
 import { GA_RE } from '../lib/legal';
-import { pageFile, previewBundle } from '../lib/render';
+import { AI_CHAT_SERVER, chatServer, pageFile, previewBundle } from '../lib/render';
 import { supabaseReady } from '../lib/storage';
 import { useStore } from '../lib/store';
 import { SyncChip } from './SyncChip';
@@ -272,6 +272,12 @@ function PagesPanel() {
       <h3>“{page.name}” — SEO</h3>
       <Field label="Menu / page name"><input value={page.name} onChange={(e) => updatePage(page.id, { name: e.target.value })} /></Field>
       {!isHome && <Field label="Address (slug)" hint={`Published as ${page.slug}.html`}><input value={page.slug} onChange={(e) => updatePage(page.id, { slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-') })} /></Field>}
+      {site.aiChat?.on && (
+        <Field label="AI chat on this page" hint="A portfolio name from your dashboard, e.g. tea. Empty = all topics.">
+          <input value={page.chat === 'off' ? '' : page.chat || ''} disabled={page.chat === 'off'} autoCapitalize="off" aria-label="Chat topic" onChange={(e) => updatePage(page.id, { chat: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} />
+        </Field>
+      )}
+      {site.aiChat?.on && <label className="switch"><input type="checkbox" checked={page.chat !== 'off'} onChange={(e) => updatePage(page.id, { chat: e.target.checked ? '' : 'off' })} /><i /> <span>Show chat on this page</span></label>}
       <Field label={`Search title (${titleLen}/60)`}><input value={page.title} onChange={(e) => updatePage(page.id, { title: e.target.value })} /></Field>
       <Field label={`Search description (${descLen}/160)`}><textarea rows={3} value={page.description} onChange={(e) => updatePage(page.id, { description: e.target.value })} /></Field>
       <div className={'serp'}>
@@ -322,6 +328,30 @@ function SitePanel({ openSettings }: { openSettings: () => void }) {
           </Field>
           {!b.whatsapp.replace(/\D/g, '') && <p className="tip warn">Add your WhatsApp number above, or the button will not show.</p>}
           <p className="tip">It floats in the corner, moves up above the cookie notice, and leaves room above the footer so it never covers anything.</p>
+        </>
+      )}
+
+      <h3>AI chat assistant</h3>
+      <label className="switch">
+        <input type="checkbox" checked={!!site.aiChat?.on} onChange={(e) => setMeta({ aiChat: { server: AI_CHAT_SERVER, business: '', side: site.chat?.side || 'right', ...site.aiChat, on: e.target.checked } })} />
+        <i /> <span>Add the AI chat to this site</span>
+      </label>
+      {site.aiChat?.on && (
+        <>
+          <Field label="Business ID" hint="The ID in your dini-mcp dashboard, e.g. rison">
+            <input value={site.aiChat.business} autoCapitalize="off" aria-label="Business ID" onChange={(e) => setMeta({ aiChat: { ...site.aiChat!, business: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') } })} />
+          </Field>
+          <Field label="Chat server">
+            <input value={site.aiChat.server} autoCapitalize="off" aria-label="Chat server" onChange={(e) => setMeta({ aiChat: { ...site.aiChat!, server: e.target.value.trim() } })} />
+          </Field>
+          <Field label="Chat side">
+            <select value={site.aiChat.side} aria-label="Chat side" onChange={(e) => setMeta({ aiChat: { ...site.aiChat!, side: e.target.value === 'left' ? 'left' : 'right' } })}>
+              <option value="right">Right</option>
+              <option value="left">Left</option>
+            </select>
+          </Field>
+          {(!site.aiChat.business || !chatServer(site.aiChat.server)) && <p className="tip warn">Add the business ID and an https:// server address, or the chat will not show.</p>}
+          <p className="tip">The chat shows on the published site, not in this preview. In the dini-mcp dashboard, add this site's address under "Websites allowed". Pick a topic for each page in the Pages panel.</p>
         </>
       )}
 

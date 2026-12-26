@@ -1,4 +1,4 @@
-# Deploy to this VM (v1.9.3)
+# Deploy to this VM (v1.10.0)
 
 One tap in the builder puts the website on your Oracle VM. Works only on the Oracle address (not Vercel, not the office laptop).
 

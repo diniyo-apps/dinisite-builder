@@ -19,6 +19,8 @@ export interface Page {
   sections: Section[];
   /** privacy/legal page: kept out of the main menu */
   legal?: boolean;
+  /** AI chat on this page: '' = all topics, a portfolio name, or 'off' */
+  chat?: string;
 }
 
 export interface Legal { banner: boolean; ga4: string }
@@ -51,6 +53,8 @@ export interface Brand {
 
 export interface LangDef { code: string; label: string; name: string; rtl?: boolean }
 export interface ChatBtn { on: boolean; side: 'right' | 'left' }
+/** AI chat served by a dini-mcp server. Added to published pages only. */
+export interface AiChat { on: boolean; server: string; business: string; side: 'right' | 'left' }
 
 export interface Site {
   id: string;
@@ -73,6 +77,7 @@ export interface Site {
   ui?: Record<string, string>;
   /** floating WhatsApp button */
   chat?: ChatBtn;
+  aiChat?: AiChat;
   guide?: boolean;
   storage: 'local' | 'supabase';
   createdAt: number;
