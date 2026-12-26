@@ -32,3 +32,8 @@ Same as above but run the last command without the backup file. It asks you to c
 
 ## What you must keep yourself
 SSH key, Nginx login username and password, certificate email, DuckDNS login and token, Oracle account, the backup files.
+
+## Starting a new Claude session (to keep building)
+1. Attach this repo (or its zip) to the new session.
+2. Tell Claude: "Read HANDOVER.md and follow it."
+3. Ask it to run the tests first: `cd tests && npm i && npx playwright install chromium`, then `bash run-all.sh`.

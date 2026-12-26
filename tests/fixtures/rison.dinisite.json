@@ -1,0 +1,729 @@
+{
+ "id": "site_2mefd84imt",
+ "name": "Rison",
+ "businessType": "agency",
+ "lang": "en",
+ "siteUrl": "https://rison.lk",
+ "brand": {
+  "name": "Rison",
+  "tagline": "Products and services by Rison Management (Pvt) Ltd",
+  "email": "info@example.com",
+  "phone": "",
+  "whatsapp": "",
+  "address": ""
+ },
+ "tokens": {
+  "primary": "#14b8a6",
+  "accent": "#f59e0b",
+  "bg": "#070b14",
+  "surface": "#0f1626",
+  "text": "#eef2f7",
+  "muted": "#9aa7ba",
+  "headingFont": "Plus Jakarta Sans",
+  "bodyFont": "Inter",
+  "radius": 22,
+  "style": "glass",
+  "mode": "dark",
+  "motion": true,
+  "density": "comfortable",
+  "darkToggle": true
+ },
+ "pages": [
+  {
+   "id": "p_apprj5vimr",
+   "name": "Home",
+   "slug": "",
+   "title": "Rison | Products and services by Rison Management",
+   "description": "Rison Management (Pvt) Ltd brings its products and services together in one place, from premium travel to more.",
+   "sections": [
+    {
+     "id": "s_fibf902imr",
+     "type": "nav",
+     "props": {
+      "brand": "Rison",
+      "logo": "",
+      "linkMode": "pages",
+      "links": [],
+      "cta": "Contact us",
+      "ctaHref": "contact.html",
+      "anchor": "top",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_07407zzims",
+     "type": "hero",
+     "props": {
+      "variant": "center",
+      "eyebrow": "Rison Management (Pvt) Ltd",
+      "title": "Products built with care",
+      "sub": "A growing portfolio of services, each one designed to make life easier for the people who use it.",
+      "cta": "Explore our products",
+      "ctaHref": "#products",
+      "cta2": "Get in touch",
+      "cta2Href": "contact.html",
+      "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PGZpbHRlciBpZD0iYmwiIHg9Ii01MCUiIHk9Ii01MCUiIHdpZHRoPSIyMDAlIiBoZWlnaHQ9IjIwMCUiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjEzMy4zMzMzMzMzMzMzMzMzNCIvPjwvZmlsdGVyPjxmaWx0ZXIgaWQ9Im4iIHg9IjAiIHk9IjAiIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxmZVR1cmJ1bGVuY2UgdHlwZT0iZnJhY3RhbE5vaXNlIiBiYXNlRnJlcXVlbmN5PSIuODUiIG51bU9jdGF2ZXM9IjIiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48ZmVDb2xvck1hdHJpeCB2YWx1ZXM9IjAgMCAwIDAgLjUgIDAgMCAwIDAgLjUgIDAgMCAwIDAgLjUgIDAgMCAwIDAuMzYgMCIvPjwvZmlsdGVyPjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBmaWxsPSIjMDcwYjE0Ii8+CjxnIGZpbHRlcj0idXJsKCNibCkiPgo8Y2lyY2xlIGN4PSIzNTIuNiIgY3k9IjIyNi45IiByPSIzNzgiIGZpbGw9IiMxNGI4YTYiLz4KPGNpcmNsZSBjeD0iODU2IiBjeT0iMzU5LjEiIHI9IjM0MiIgZmlsbD0iIzBmNzY2ZSIvPgo8Y2lyY2xlIGN4PSI2MzguOSIgY3k9Ijc2MyIgcj0iMzYwIiBmaWxsPSIjZjU5ZTBiIi8+CjxjaXJjbGUgY3g9IjEwODAiIGN5PSI4MTAiIHI9IjI3MCIgZmlsbD0iIzE0YjhhNiIgb3BhY2l0eT0iLjciLz4KPC9nPjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjkwMCIgZmlsdGVyPSJ1cmwoI24pIiBvcGFjaXR5PSIuNSIvPjwvc3ZnPg==",
+      "anchor": "home",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_rhfb075ims",
+     "type": "bento",
+     "props": {
+      "eyebrow": "Portfolio",
+      "title": "Our products",
+      "sub": "Tap a product to see what it offers.",
+      "items": [
+       {
+        "size": "big",
+        "icon": "globe",
+        "title": "Rison Tours",
+        "text": "Chauffeur rides, hotel stays, sightseeing and safari tours across Sri Lanka.",
+        "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJzZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2Y1OWUwYiIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjMTRiOGE2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGY3NjZlIi8+PC9saW5lYXJHcmFkaWVudD48ZmlsdGVyIGlkPSJuIiB4PSIwIiB5PSIwIiB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjg1IiBudW1PY3RhdmVzPSIyIiBzdGl0Y2hUaWxlcz0ic3RpdGNoIi8+PGZlQ29sb3JNYXRyaXggdmFsdWVzPSIwIDAgMCAwIC41ICAwIDAgMCAwIC41ICAwIDAgMCAwIC41ICAwIDAgMCAwLjI3IDAiLz48L2ZpbHRlcj48L2RlZnM+CjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0iIzA3MGIxNCIvPjxjaXJjbGUgY3g9IjYwMCIgY3k9IjUwNC4wMDAwMDAwMDAwMDAwNiIgcj0iMzI0IiBmaWxsPSJ1cmwoI3NnKSIvPjxyZWN0IHg9IjAiIHk9IjUwNCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iMyIgZmlsbD0iIzA3MGIxNCIvPjxyZWN0IHg9IjAiIHk9IjU1OS44IiB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI2IiBmaWxsPSIjMDcwYjE0Ii8+PHJlY3QgeD0iMCIgeT0iNjE1LjYiIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjkiIGZpbGw9IiMwNzBiMTQiLz48cmVjdCB4PSIwIiB5PSI2NzEuNCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iMTIiIGZpbGw9IiMwNzBiMTQiLz48cmVjdCB4PSIwIiB5PSI3MjcuMiIgd2lkdGg9IjEyMDAiIGhlaWdodD0iMTUiIGZpbGw9IiMwNzBiMTQiLz48cmVjdCB4PSIwIiB5PSI3ODMiIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjE4IiBmaWxsPSIjMDcwYjE0Ii8+PHJlY3QgeD0iMCIgeT0iODM4LjgiIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjIxIiBmaWxsPSIjMDcwYjE0Ii8+CjxyZWN0IHg9IjAiIHk9IjgxMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAiIGZpbGw9IiMwNzBiMTQiLz48cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI5MDAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iLjQiLz48L3N2Zz4=",
+        "href": "tours.html"
+       },
+       {
+        "size": "normal",
+        "icon": "heart",
+        "title": "Tea",
+        "text": "Sri Lankan tea, from everyday cups to gifts.",
+        "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBmaWxsPSIjMDcwYjE0Ii8+PGVsbGlwc2UgY3g9IjYwMCIgY3k9IjI5NyIgcng9IjY3LjUiIHJ5PSIxODAiIGZpbGw9IiMxNGI4YTYiIG9wYWNpdHk9Ii43OCIgdHJhbnNmb3JtPSJyb3RhdGUoMCA2MDAgNDUwKSIvPjxlbGxpcHNlIGN4PSI2MDAiIGN5PSIyOTciIHJ4PSI2Ny41IiByeT0iMTgwIiBmaWxsPSIjMGY3NjZlIiBvcGFjaXR5PSIuNzgiIHRyYW5zZm9ybT0icm90YXRlKDQ1IDYwMCA0NTApIi8+PGVsbGlwc2UgY3g9IjYwMCIgY3k9IjI5NyIgcng9IjY3LjUiIHJ5PSIxODAiIGZpbGw9IiNmNTllMGIiIG9wYWNpdHk9Ii43OCIgdHJhbnNmb3JtPSJyb3RhdGUoOTAgNjAwIDQ1MCkiLz48ZWxsaXBzZSBjeD0iNjAwIiBjeT0iMjk3IiByeD0iNjcuNSIgcnk9IjE4MCIgZmlsbD0iIzE0YjhhNiIgb3BhY2l0eT0iLjc4IiB0cmFuc2Zvcm09InJvdGF0ZSgxMzUgNjAwIDQ1MCkiLz48ZWxsaXBzZSBjeD0iNjAwIiBjeT0iMjk3IiByeD0iNjcuNSIgcnk9IjE4MCIgZmlsbD0iIzBmNzY2ZSIgb3BhY2l0eT0iLjc4IiB0cmFuc2Zvcm09InJvdGF0ZSgxODAgNjAwIDQ1MCkiLz48ZWxsaXBzZSBjeD0iNjAwIiBjeT0iMjk3IiByeD0iNjcuNSIgcnk9IjE4MCIgZmlsbD0iI2Y1OWUwYiIgb3BhY2l0eT0iLjc4IiB0cmFuc2Zvcm09InJvdGF0ZSgyMjUgNjAwIDQ1MCkiLz48ZWxsaXBzZSBjeD0iNjAwIiBjeT0iMjk3IiByeD0iNjcuNSIgcnk9IjE4MCIgZmlsbD0iIzE0YjhhNiIgb3BhY2l0eT0iLjc4IiB0cmFuc2Zvcm09InJvdGF0ZSgyNzAgNjAwIDQ1MCkiLz48ZWxsaXBzZSBjeD0iNjAwIiBjeT0iMjk3IiByeD0iNjcuNSIgcnk9IjE4MCIgZmlsbD0iIzBmNzY2ZSIgb3BhY2l0eT0iLjc4IiB0cmFuc2Zvcm09InJvdGF0ZSgzMTUgNjAwIDQ1MCkiLz48Y2lyY2xlIGN4PSI2MDAiIGN5PSI0NTAiIHI9IjQwLjUiIGZpbGw9IiMxMTEiIG9wYWNpdHk9Ii44NSIvPjwvc3ZnPg==",
+        "href": "tea.html"
+       },
+       {
+        "size": "normal",
+        "icon": "sparkles",
+        "title": "Spices",
+        "text": "Fresh whole and ground spices for the kitchen.",
+        "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBmaWxsPSIjMDcwYjE0Ii8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSI5MCIgZmlsbD0iIzE0YjhhNiIvPjxjaXJjbGUgY3g9Ijc0NCIgY3k9IjQ1MCIgcj0iNzIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE0YjhhNiIgc3Ryb2tlLXdpZHRoPSIzIiBvcGFjaXR5PSIxIi8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSIxMzkuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGY3NjZlIiBzdHJva2Utd2lkdGg9IjEuNSIgb3BhY2l0eT0iMC45Ii8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSIyMDciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Y1OWUwYiIgc3Ryb2tlLXdpZHRoPSIxLjUiIG9wYWNpdHk9IjAuOSIvPjxjaXJjbGUgY3g9Ijc0NCIgY3k9IjQ1MCIgcj0iMjc0LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE0YjhhNiIgc3Ryb2tlLXdpZHRoPSIxLjUiIG9wYWNpdHk9IjAuOCIvPjxjaXJjbGUgY3g9Ijc0NCIgY3k9IjQ1MCIgcj0iMzQyIiBmaWxsPSJub25lIiBzdHJva2U9IiMwZjc2NmUiIHN0cm9rZS13aWR0aD0iMyIgb3BhY2l0eT0iMC43Ii8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSI0MDkuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjU5ZTBiIiBzdHJva2Utd2lkdGg9IjEuNSIgb3BhY2l0eT0iMC42Ii8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSI0NzciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE0YjhhNiIgc3Ryb2tlLXdpZHRoPSIxLjUiIG9wYWNpdHk9IjAuNiIvPjxjaXJjbGUgY3g9Ijc0NCIgY3k9IjQ1MCIgcj0iNTQ0LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmNzY2ZSIgc3Ryb2tlLXdpZHRoPSIxLjUiIG9wYWNpdHk9IjAuNSIvPjxjaXJjbGUgY3g9Ijc0NCIgY3k9IjQ1MCIgcj0iNjEyIiBmaWxsPSJub25lIiBzdHJva2U9IiNmNTllMGIiIHN0cm9rZS13aWR0aD0iMyIgb3BhY2l0eT0iMC40Ii8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSI2NzkuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTRiOGE2IiBzdHJva2Utd2lkdGg9IjEuNSIgb3BhY2l0eT0iMC40Ii8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSI3NDciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmNzY2ZSIgc3Ryb2tlLXdpZHRoPSIxLjUiIG9wYWNpdHk9IjAuMyIvPjwvc3ZnPg==",
+        "href": "spices.html"
+       },
+       {
+        "size": "wide",
+        "icon": "sparkles",
+        "title": "More on the way",
+        "text": "This portfolio grows as new products launch.",
+        "image": "",
+        "href": ""
+       }
+      ],
+      "anchor": "products",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_ffz17vxims",
+     "type": "about",
+     "props": {
+      "reverse": false,
+      "eyebrow": "About Rison",
+      "title": "One company, several products",
+      "text": "Rison Management (Pvt) Ltd brings its products together in one place. Every product follows the same idea: look after the customer and keep things simple.",
+      "points": [
+       {
+        "text": "One team behind every product"
+       },
+       {
+        "text": "Clear, honest service"
+       },
+       {
+        "text": "Easy to reach when you need us"
+       }
+      ],
+      "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PHJhZGlhbEdyYWRpZW50IGlkPSJnMSIgY3g9IjM1JSIgY3k9IjMwJSIgcj0iNzUlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmNTllMGIiLz48c3RvcCBvZmZzZXQ9Ii40NSIgc3RvcC1jb2xvcj0iIzE0YjhhNiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBmNzY2ZSIvPjwvcmFkaWFsR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iZzIiIGN4PSI1MCUiIGN5PSI1MCUiIHI9IjUwJSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMTRiOGE2IiBzdG9wLW9wYWNpdHk9Ii41NSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzE0YjhhNiIgc3RvcC1vcGFjaXR5PSIwIi8+PC9yYWRpYWxHcmFkaWVudD48ZmlsdGVyIGlkPSJuIiB4PSIwIiB5PSIwIiB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjg1IiBudW1PY3RhdmVzPSIyIiBzdGl0Y2hUaWxlcz0ic3RpdGNoIi8+PGZlQ29sb3JNYXRyaXggdmFsdWVzPSIwIDAgMCAwIC41ICAwIDAgMCAwIC41ICAwIDAgMCAwIC41ICAwIDAgMCAwLjMwMDAwMDAwMDAwMDAwMDA0IDAiLz48L2ZpbHRlcj48L2RlZnM+CjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0iIzA3MGIxNCIvPjxjaXJjbGUgY3g9IjYwMCIgY3k9IjQ2OCIgcj0iNTU4IiBmaWxsPSJ1cmwoI2cyKSIvPgo8Y2lyY2xlIGN4PSI2MDAiIGN5PSI0NTAiIHI9IjI3MCIgZmlsbD0idXJsKCNnMSkiLz4KPGVsbGlwc2UgY3g9IjYwMCIgY3k9IjQ1MCIgcng9IjQ1MCIgcnk9IjEwOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjU5ZTBiIiBzdHJva2Utb3BhY2l0eT0iLjYiIHN0cm9rZS13aWR0aD0iMiIgdHJhbnNmb3JtPSJyb3RhdGUoLTE4IDYwMCA0NTApIi8+CjxlbGxpcHNlIGN4PSI2MDAiIGN5PSI0NTAiIHJ4PSI1NTgiIHJ5PSIxNTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmNzY2ZSIgc3Ryb2tlLW9wYWNpdHk9Ii40IiBzdHJva2Utd2lkdGg9IjEuNSIgdHJhbnNmb3JtPSJyb3RhdGUoLTE4IDYwMCA0NTApIi8+CjxjaXJjbGUgY3g9IjkzNiIgY3k9IjIzNCIgcj0iNDUiIGZpbGw9IiNmNTllMGIiIG9wYWNpdHk9Ii45Ii8+PGNpcmNsZSBjeD0iMjQwIiBjeT0iNjY2IiByPSIyNyIgZmlsbD0iIzBmNzY2ZSIvPgo8cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI5MDAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iLjQ1Ii8+PC9zdmc+",
+      "anchor": "about",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_nobwvqsims",
+     "type": "cta",
+     "props": {
+      "title": "Have a question about any product?",
+      "text": "Send us a message and we will point you to the right team.",
+      "cta": "Contact us",
+      "ctaHref": "contact.html",
+      "anchor": "",
+      "tone": "brand"
+     }
+    },
+    {
+     "id": "s_idnglziims",
+     "type": "footer",
+     "props": {
+      "brand": "Rison",
+      "text": "Rison Management (Pvt) Ltd. Products and services under one roof.",
+      "links": [
+       {
+        "label": "Home",
+        "href": "index.html"
+       },
+       {
+        "label": "Rison Tours",
+        "href": "tours.html"
+       },
+       {
+        "label": "Tea",
+        "href": "tea.html"
+       },
+       {
+        "label": "Spices",
+        "href": "spices.html"
+       },
+       {
+        "label": "Contact",
+        "href": "contact.html"
+       }
+      ],
+      "copyright": "© 2026 Rison Management (Pvt) Ltd. All rights reserved.",
+      "anchor": "",
+      "tone": "soft"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p_3g563qaims",
+   "name": "Rison Tours",
+   "slug": "tours",
+   "title": "Rison Tours | Chauffeur, hotels and safari in Sri Lanka",
+   "description": "Rison Tours offers airport pickups, chauffeur rides, hotel stays, sightseeing and safari tours. Your journey, our care.",
+   "sections": [
+    {
+     "id": "s_6f9hdyiims",
+     "type": "nav",
+     "props": {
+      "brand": "Rison",
+      "logo": "",
+      "linkMode": "pages",
+      "links": [],
+      "cta": "Contact us",
+      "ctaHref": "contact.html",
+      "anchor": "top",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_vfv5nvnims",
+     "type": "hero",
+     "props": {
+      "variant": "split",
+      "eyebrow": "Rison Tours",
+      "title": "Your Journey, Our Care",
+      "sub": "Personalised travel in Sri Lanka: airport pickups, chauffeur rides, hotel stays and safari tours, planned around you.",
+      "cta": "Book now",
+      "ctaHref": "contact.html",
+      "cta2": "See our services",
+      "cta2Href": "#features",
+      "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBmaWxsPSIjMDcwYjE0Ii8+PHBhdGggZD0iTTAgMzE1IEMgMzAwIDIzOS4xLCA1NDAgMzkwLjksIDc4MCAzMTUgUyAxMDgwIDIzOS4xLCAxMjAwIDMxNSBWOTAwIEgweiIgZmlsbD0iIzE0YjhhNiIgb3BhY2l0eT0iMC40Ii8+PHBhdGggZD0iTTAgNDE0IEMgMzAwIDM1OC45LCA1NDAgNDY5LjEsIDc4MCA0MTQgUyAxMDgwIDM1OC45LCAxMjAwIDQxNCBWOTAwIEgweiIgZmlsbD0iIzBmNzY2ZSIgb3BhY2l0eT0iMC41Ii8+PHBhdGggZD0iTTAgNTEzIEMgMzAwIDQ2Mi42LCA1NDAgNTYzLjQsIDc4MCA1MTMgUyAxMDgwIDQ2Mi42LCAxMjAwIDUxMyBWOTAwIEgweiIgZmlsbD0iI2Y1OWUwYiIgb3BhY2l0eT0iMC42Ii8+PHBhdGggZD0iTTAgNjEyIEMgMzAwIDU0Ni42LCA1NDAgNjc3LjQsIDc4MCA2MTIgUyAxMDgwIDU0Ni42LCAxMjAwIDYxMiBWOTAwIEgweiIgZmlsbD0iIzE0YjhhNiIgb3BhY2l0eT0iMC43Ii8+PHBhdGggZD0iTTAgNzExIEMgMzAwIDY2My41LCA1NDAgNzU4LjUsIDc4MCA3MTEgUyAxMDgwIDY2My41LCAxMjAwIDcxMSBWOTAwIEgweiIgZmlsbD0iIzBmNzY2ZSIgb3BhY2l0eT0iMC44Ii8+PHBhdGggZD0iTTAgODEwIEMgMzAwIDc1Ni40LCA1NDAgODYzLjYsIDc4MCA4MTAgUyAxMDgwIDc1Ni40LCAxMjAwIDgxMCBWOTAwIEgweiIgZmlsbD0iI2Y1OWUwYiIgb3BhY2l0eT0iMC45Ii8+PC9zdmc+",
+      "anchor": "home",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_oxsz76pims",
+     "type": "marquee",
+     "props": {
+      "items": [
+       {
+        "text": "Airport pickup"
+       },
+       {
+        "text": "Sightseeing"
+       },
+       {
+        "text": "Safari tours"
+       },
+       {
+        "text": "Hotel stays"
+       },
+       {
+        "text": "Chauffeur rides"
+       }
+      ],
+      "anchor": "",
+      "tone": "brand"
+     }
+    },
+    {
+     "id": "s_8stj61tims",
+     "type": "features",
+     "props": {
+      "variant": "cards",
+      "eyebrow": "Services",
+      "title": "What we offer",
+      "sub": "Pick one service or combine them into a complete trip.",
+      "items": [
+       {
+        "icon": "pin",
+        "title": "Chauffeur rides",
+        "text": "Comfortable private transfers with a friendly, experienced driver."
+       },
+       {
+        "icon": "heart",
+        "title": "Hotel stays",
+        "text": "Hotels chosen to match your budget and the kind of trip you want."
+       },
+       {
+        "icon": "sparkles",
+        "title": "Safari tours",
+        "text": "Guided wildlife experiences, arranged and timed for the best sightings."
+       }
+      ],
+      "anchor": "features",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_9qjdclmimt",
+     "type": "gallery",
+     "props": {
+      "eyebrow": "Gallery",
+      "title": "Moments from the road",
+      "items": [
+       {
+        "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJzZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2Y1OWUwYiIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjMTRiOGE2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGY3NjZlIi8+PC9saW5lYXJHcmFkaWVudD48ZmlsdGVyIGlkPSJuIiB4PSIwIiB5PSIwIiB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjg1IiBudW1PY3RhdmVzPSIyIiBzdGl0Y2hUaWxlcz0ic3RpdGNoIi8+PGZlQ29sb3JNYXRyaXggdmFsdWVzPSIwIDAgMCAwIC41ICAwIDAgMCAwIC41ICAwIDAgMCAwIC41ICAwIDAgMCAwLjI3IDAiLz48L2ZpbHRlcj48L2RlZnM+CjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0iIzA3MGIxNCIvPjxjaXJjbGUgY3g9IjYwMCIgY3k9IjUwNC4wMDAwMDAwMDAwMDAwNiIgcj0iMzI0IiBmaWxsPSJ1cmwoI3NnKSIvPjxyZWN0IHg9IjAiIHk9IjUwNCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iMyIgZmlsbD0iIzA3MGIxNCIvPjxyZWN0IHg9IjAiIHk9IjU1OS44IiB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI2IiBmaWxsPSIjMDcwYjE0Ii8+PHJlY3QgeD0iMCIgeT0iNjE1LjYiIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjkiIGZpbGw9IiMwNzBiMTQiLz48cmVjdCB4PSIwIiB5PSI2NzEuNCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iMTIiIGZpbGw9IiMwNzBiMTQiLz48cmVjdCB4PSIwIiB5PSI3MjcuMiIgd2lkdGg9IjEyMDAiIGhlaWdodD0iMTUiIGZpbGw9IiMwNzBiMTQiLz48cmVjdCB4PSIwIiB5PSI3ODMiIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjE4IiBmaWxsPSIjMDcwYjE0Ii8+PHJlY3QgeD0iMCIgeT0iODM4LjgiIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjIxIiBmaWxsPSIjMDcwYjE0Ii8+CjxyZWN0IHg9IjAiIHk9IjgxMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAiIGZpbGw9IiMwNzBiMTQiLz48cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI5MDAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iLjQiLz48L3N2Zz4=",
+        "alt": "Replace with a safari photo"
+       },
+       {
+        "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBmaWxsPSIjMDcwYjE0Ii8+CjxwYXRoIGQ9Ik0xMjAgOTAwIFY0NTAgYTIxNiAyMTYgMCAwIDEgNDMyIDAgVjkwMHoiIGZpbGw9IiMxNGI4YTYiLz4KPHBhdGggZD0iTTQwOC4wMDAwMDAwMDAwMDAwNiA5MDAgVjMyNCBhMTkyIDE5MiAwIDAgMSAzODQgMCBWOTAweiIgZmlsbD0iIzBmNzY2ZSIvPgo8cGF0aCBkPSJNNjk2IDkwMCBWNTIyIGExOTIgMTkyIDAgMCAxIDM4NCAwIFY5MDB6IiBmaWxsPSIjZjU5ZTBiIi8+CjxjaXJjbGUgY3g9IjkzNiIgY3k9IjE5OCIgcj0iODEiIGZpbGw9IiMwZjc2NmUiIG9wYWNpdHk9Ii45Ii8+CjxwYXRoIGQ9Ik0xMjAgOTAwSDEwODAiIHN0cm9rZT0iIzExMSIgc3Ryb2tlLW9wYWNpdHk9Ii4xMiIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+",
+        "alt": "Replace with a vehicle photo"
+       },
+       {
+        "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBmaWxsPSIjMDcwYjE0Ii8+PHBhdGggZD0iTTAgMzE1IEMgMzAwIDI0Ni45LCA1NDAgMzgzLjEsIDc4MCAzMTUgUyAxMDgwIDI0Ni45LCAxMjAwIDMxNSBWOTAwIEgweiIgZmlsbD0iIzE0YjhhNiIgb3BhY2l0eT0iMC40Ii8+PHBhdGggZD0iTTAgNDE0IEMgMzAwIDM0MSwgNTQwIDQ4NywgNzgwIDQxNCBTIDEwODAgMzQxLCAxMjAwIDQxNCBWOTAwIEgweiIgZmlsbD0iIzBmNzY2ZSIgb3BhY2l0eT0iMC41Ii8+PHBhdGggZD0iTTAgNTEzIEMgMzAwIDQ0MiwgNTQwIDU4NCwgNzgwIDUxMyBTIDEwODAgNDQyLCAxMjAwIDUxMyBWOTAwIEgweiIgZmlsbD0iI2Y1OWUwYiIgb3BhY2l0eT0iMC42Ii8+PHBhdGggZD0iTTAgNjEyIEMgMzAwIDU2NSwgNTQwIDY1OSwgNzgwIDYxMiBTIDEwODAgNTY1LCAxMjAwIDYxMiBWOTAwIEgweiIgZmlsbD0iIzE0YjhhNiIgb3BhY2l0eT0iMC43Ii8+PHBhdGggZD0iTTAgNzExIEMgMzAwIDY2NS41LCA1NDAgNzU2LjUsIDc4MCA3MTEgUyAxMDgwIDY2NS41LCAxMjAwIDcxMSBWOTAwIEgweiIgZmlsbD0iIzBmNzY2ZSIgb3BhY2l0eT0iMC44Ii8+PHBhdGggZD0iTTAgODEwIEMgMzAwIDczNS4zLCA1NDAgODg0LjcsIDc4MCA4MTAgUyAxMDgwIDczNS4zLCAxMjAwIDgxMCBWOTAwIEgweiIgZmlsbD0iI2Y1OWUwYiIgb3BhY2l0eT0iMC45Ii8+PC9zdmc+",
+        "alt": "Replace with a coast photo"
+       },
+       {
+        "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PGZpbHRlciBpZD0iYmwiIHg9Ii01MCUiIHk9Ii01MCUiIHdpZHRoPSIyMDAlIiBoZWlnaHQ9IjIwMCUiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjEzMy4zMzMzMzMzMzMzMzMzNCIvPjwvZmlsdGVyPjxmaWx0ZXIgaWQ9Im4iIHg9IjAiIHk9IjAiIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxmZVR1cmJ1bGVuY2UgdHlwZT0iZnJhY3RhbE5vaXNlIiBiYXNlRnJlcXVlbmN5PSIuODUiIG51bU9jdGF2ZXM9IjIiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48ZmVDb2xvck1hdHJpeCB2YWx1ZXM9IjAgMCAwIDAgLjUgIDAgMCAwIDAgLjUgIDAgMCAwIDAgLjUgIDAgMCAwIDAuMzYgMCIvPjwvZmlsdGVyPjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBmaWxsPSIjMDcwYjE0Ii8+CjxnIGZpbHRlcj0idXJsKCNibCkiPgo8Y2lyY2xlIGN4PSIzMTkuOSIgY3k9IjM0Mi44IiByPSIzNzgiIGZpbGw9IiMxNGI4YTYiLz4KPGNpcmNsZSBjeD0iMTAxNC45IiBjeT0iMjY0LjciIHI9IjM0MiIgZmlsbD0iIzBmNzY2ZSIvPgo8Y2lyY2xlIGN4PSI2OTIuOSIgY3k9Ijc5MC40IiByPSIzNjAiIGZpbGw9IiNmNTllMGIiLz4KPGNpcmNsZSBjeD0iMTA4MCIgY3k9IjgxMCIgcj0iMjcwIiBmaWxsPSIjMTRiOGE2IiBvcGFjaXR5PSIuNyIvPgo8L2c+PHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBmaWx0ZXI9InVybCgjbikiIG9wYWNpdHk9Ii41Ii8+PC9zdmc+",
+        "alt": "Replace with a hotel photo"
+       },
+       {
+        "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBmaWxsPSIjMDcwYjE0Ii8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSI5MCIgZmlsbD0iIzE0YjhhNiIvPjxjaXJjbGUgY3g9Ijc0NCIgY3k9IjQ1MCIgcj0iNzIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE0YjhhNiIgc3Ryb2tlLXdpZHRoPSIzIiBvcGFjaXR5PSIxIi8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSIxMzkuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMGY3NjZlIiBzdHJva2Utd2lkdGg9IjEuNSIgb3BhY2l0eT0iMC45Ii8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSIyMDciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Y1OWUwYiIgc3Ryb2tlLXdpZHRoPSIxLjUiIG9wYWNpdHk9IjAuOSIvPjxjaXJjbGUgY3g9Ijc0NCIgY3k9IjQ1MCIgcj0iMjc0LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE0YjhhNiIgc3Ryb2tlLXdpZHRoPSIxLjUiIG9wYWNpdHk9IjAuOCIvPjxjaXJjbGUgY3g9Ijc0NCIgY3k9IjQ1MCIgcj0iMzQyIiBmaWxsPSJub25lIiBzdHJva2U9IiMwZjc2NmUiIHN0cm9rZS13aWR0aD0iMyIgb3BhY2l0eT0iMC43Ii8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSI0MDkuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjU5ZTBiIiBzdHJva2Utd2lkdGg9IjEuNSIgb3BhY2l0eT0iMC42Ii8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSI0NzciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE0YjhhNiIgc3Ryb2tlLXdpZHRoPSIxLjUiIG9wYWNpdHk9IjAuNiIvPjxjaXJjbGUgY3g9Ijc0NCIgY3k9IjQ1MCIgcj0iNTQ0LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmNzY2ZSIgc3Ryb2tlLXdpZHRoPSIxLjUiIG9wYWNpdHk9IjAuNSIvPjxjaXJjbGUgY3g9Ijc0NCIgY3k9IjQ1MCIgcj0iNjEyIiBmaWxsPSJub25lIiBzdHJva2U9IiNmNTllMGIiIHN0cm9rZS13aWR0aD0iMyIgb3BhY2l0eT0iMC40Ii8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSI2NzkuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTRiOGE2IiBzdHJva2Utd2lkdGg9IjEuNSIgb3BhY2l0eT0iMC40Ii8+PGNpcmNsZSBjeD0iNzQ0IiBjeT0iNDUwIiByPSI3NDciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmNzY2ZSIgc3Ryb2tlLXdpZHRoPSIxLjUiIG9wYWNpdHk9IjAuMyIvPjwvc3ZnPg==",
+        "alt": "Replace with a sightseeing photo"
+       },
+       {
+        "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PHJhZGlhbEdyYWRpZW50IGlkPSJnMSIgY3g9IjM1JSIgY3k9IjMwJSIgcj0iNzUlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmNTllMGIiLz48c3RvcCBvZmZzZXQ9Ii40NSIgc3RvcC1jb2xvcj0iIzE0YjhhNiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBmNzY2ZSIvPjwvcmFkaWFsR3JhZGllbnQ+CjxyYWRpYWxHcmFkaWVudCBpZD0iZzIiIGN4PSI1MCUiIGN5PSI1MCUiIHI9IjUwJSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMTRiOGE2IiBzdG9wLW9wYWNpdHk9Ii41NSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzE0YjhhNiIgc3RvcC1vcGFjaXR5PSIwIi8+PC9yYWRpYWxHcmFkaWVudD48ZmlsdGVyIGlkPSJuIiB4PSIwIiB5PSIwIiB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjg1IiBudW1PY3RhdmVzPSIyIiBzdGl0Y2hUaWxlcz0ic3RpdGNoIi8+PGZlQ29sb3JNYXRyaXggdmFsdWVzPSIwIDAgMCAwIC41ICAwIDAgMCAwIC41ICAwIDAgMCAwIC41ICAwIDAgMCAwLjMwMDAwMDAwMDAwMDAwMDA0IDAiLz48L2ZpbHRlcj48L2RlZnM+CjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0iIzA3MGIxNCIvPjxjaXJjbGUgY3g9IjYwMCIgY3k9IjQ2OCIgcj0iNTU4IiBmaWxsPSJ1cmwoI2cyKSIvPgo8Y2lyY2xlIGN4PSI2MDAiIGN5PSI0NTAiIHI9IjI3MCIgZmlsbD0idXJsKCNnMSkiLz4KPGVsbGlwc2UgY3g9IjYwMCIgY3k9IjQ1MCIgcng9IjQ1MCIgcnk9IjEwOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjU5ZTBiIiBzdHJva2Utb3BhY2l0eT0iLjYiIHN0cm9rZS13aWR0aD0iMiIgdHJhbnNmb3JtPSJyb3RhdGUoLTE4IDYwMCA0NTApIi8+CjxlbGxpcHNlIGN4PSI2MDAiIGN5PSI0NTAiIHJ4PSI1NTgiIHJ5PSIxNTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmNzY2ZSIgc3Ryb2tlLW9wYWNpdHk9Ii40IiBzdHJva2Utd2lkdGg9IjEuNSIgdHJhbnNmb3JtPSJyb3RhdGUoLTE4IDYwMCA0NTApIi8+CjxjaXJjbGUgY3g9IjkzNiIgY3k9IjIzNCIgcj0iNDUiIGZpbGw9IiNmNTllMGIiIG9wYWNpdHk9Ii45Ii8+PGNpcmNsZSBjeD0iMjQwIiBjeT0iNjY2IiByPSIyNyIgZmlsbD0iIzBmNzY2ZSIvPgo8cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI5MDAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iLjQ1Ii8+PC9zdmc+",
+        "alt": "Replace with a guest photo"
+       }
+      ],
+      "anchor": "gallery",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_zf58teoimt",
+     "type": "cta",
+     "props": {
+      "title": "Ready to plan your trip?",
+      "text": "Tell us your dates and where you want to go. We will take care of the rest.",
+      "cta": "Book now",
+      "ctaHref": "contact.html",
+      "anchor": "",
+      "tone": "brand"
+     }
+    },
+    {
+     "id": "s_588z3a6imt",
+     "type": "footer",
+     "props": {
+      "brand": "Rison",
+      "text": "Rison Management (Pvt) Ltd. Products and services under one roof.",
+      "links": [
+       {
+        "label": "Home",
+        "href": "index.html"
+       },
+       {
+        "label": "Rison Tours",
+        "href": "tours.html"
+       },
+       {
+        "label": "Tea",
+        "href": "tea.html"
+       },
+       {
+        "label": "Spices",
+        "href": "spices.html"
+       },
+       {
+        "label": "Contact",
+        "href": "contact.html"
+       }
+      ],
+      "copyright": "© 2026 Rison Management (Pvt) Ltd. All rights reserved.",
+      "anchor": "",
+      "tone": "soft"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p_50k3bp2imt",
+   "name": "Tea",
+   "slug": "tea",
+   "title": "Tea | Rison",
+   "description": "Sri Lankan tea from Rison: black, green and blended teas, for your cup or as a gift.",
+   "sections": [
+    {
+     "id": "s_3dr8lkaimt",
+     "type": "nav",
+     "props": {
+      "brand": "Rison",
+      "logo": "",
+      "linkMode": "pages",
+      "links": [],
+      "cta": "Contact us",
+      "ctaHref": "contact.html",
+      "anchor": "top",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_b6p04ckimt",
+     "type": "hero",
+     "props": {
+      "variant": "split",
+      "eyebrow": "Rison Tea",
+      "title": "Sri Lankan tea, made to enjoy",
+      "sub": "Black, green and blended teas, packed with care for your own cup or as a gift.",
+      "cta": "Enquire now",
+      "ctaHref": "contact.html",
+      "cta2": "See our teas",
+      "cta2Href": "#features",
+      "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBmaWxsPSIjMDcwYjE0Ii8+PGVsbGlwc2UgY3g9IjYwMCIgY3k9IjI5NyIgcng9IjY3LjUiIHJ5PSIxODAiIGZpbGw9IiMxNGI4YTYiIG9wYWNpdHk9Ii43OCIgdHJhbnNmb3JtPSJyb3RhdGUoMCA2MDAgNDUwKSIvPjxlbGxpcHNlIGN4PSI2MDAiIGN5PSIyOTciIHJ4PSI2Ny41IiByeT0iMTgwIiBmaWxsPSIjMGY3NjZlIiBvcGFjaXR5PSIuNzgiIHRyYW5zZm9ybT0icm90YXRlKDQ1IDYwMCA0NTApIi8+PGVsbGlwc2UgY3g9IjYwMCIgY3k9IjI5NyIgcng9IjY3LjUiIHJ5PSIxODAiIGZpbGw9IiNmNTllMGIiIG9wYWNpdHk9Ii43OCIgdHJhbnNmb3JtPSJyb3RhdGUoOTAgNjAwIDQ1MCkiLz48ZWxsaXBzZSBjeD0iNjAwIiBjeT0iMjk3IiByeD0iNjcuNSIgcnk9IjE4MCIgZmlsbD0iIzE0YjhhNiIgb3BhY2l0eT0iLjc4IiB0cmFuc2Zvcm09InJvdGF0ZSgxMzUgNjAwIDQ1MCkiLz48ZWxsaXBzZSBjeD0iNjAwIiBjeT0iMjk3IiByeD0iNjcuNSIgcnk9IjE4MCIgZmlsbD0iIzBmNzY2ZSIgb3BhY2l0eT0iLjc4IiB0cmFuc2Zvcm09InJvdGF0ZSgxODAgNjAwIDQ1MCkiLz48ZWxsaXBzZSBjeD0iNjAwIiBjeT0iMjk3IiByeD0iNjcuNSIgcnk9IjE4MCIgZmlsbD0iI2Y1OWUwYiIgb3BhY2l0eT0iLjc4IiB0cmFuc2Zvcm09InJvdGF0ZSgyMjUgNjAwIDQ1MCkiLz48ZWxsaXBzZSBjeD0iNjAwIiBjeT0iMjk3IiByeD0iNjcuNSIgcnk9IjE4MCIgZmlsbD0iIzE0YjhhNiIgb3BhY2l0eT0iLjc4IiB0cmFuc2Zvcm09InJvdGF0ZSgyNzAgNjAwIDQ1MCkiLz48ZWxsaXBzZSBjeD0iNjAwIiBjeT0iMjk3IiByeD0iNjcuNSIgcnk9IjE4MCIgZmlsbD0iIzBmNzY2ZSIgb3BhY2l0eT0iLjc4IiB0cmFuc2Zvcm09InJvdGF0ZSgzMTUgNjAwIDQ1MCkiLz48Y2lyY2xlIGN4PSI2MDAiIGN5PSI0NTAiIHI9IjQwLjUiIGZpbGw9IiMxMTEiIG9wYWNpdHk9Ii44NSIvPjwvc3ZnPg==",
+      "anchor": "home",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_ggvcn5limt",
+     "type": "features",
+     "props": {
+      "variant": "cards",
+      "eyebrow": "Our teas",
+      "title": "Find your cup",
+      "sub": "Replace these with your own range, flavours and pack sizes.",
+      "items": [
+       {
+        "icon": "heart",
+        "title": "Black tea",
+        "text": "Bold, bright and full of flavour. A classic for morning and evening."
+       },
+       {
+        "icon": "sparkles",
+        "title": "Green tea",
+        "text": "Light, fresh and gentle. A calm cup at any time of day."
+       },
+       {
+        "icon": "star",
+        "title": "Blends and gifts",
+        "text": "Special blends and gift packs for friends, family and guests."
+       }
+      ],
+      "anchor": "features",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_oom8mu1imt",
+     "type": "about",
+     "props": {
+      "reverse": true,
+      "eyebrow": "From Sri Lanka",
+      "title": "Tea with a story",
+      "text": "Sri Lanka is known around the world for its tea. Tell your visitors where your tea comes from and how it is packed.",
+      "points": [
+       {
+        "text": "Carefully selected leaf"
+       },
+       {
+        "text": "Fresh packing"
+       },
+       {
+        "text": "Gift and bulk orders"
+       }
+      ],
+      "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PGZpbHRlciBpZD0iYmwiIHg9Ii01MCUiIHk9Ii01MCUiIHdpZHRoPSIyMDAlIiBoZWlnaHQ9IjIwMCUiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjEzMy4zMzMzMzMzMzMzMzMzNCIvPjwvZmlsdGVyPjxmaWx0ZXIgaWQ9Im4iIHg9IjAiIHk9IjAiIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxmZVR1cmJ1bGVuY2UgdHlwZT0iZnJhY3RhbE5vaXNlIiBiYXNlRnJlcXVlbmN5PSIuODUiIG51bU9jdGF2ZXM9IjIiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48ZmVDb2xvck1hdHJpeCB2YWx1ZXM9IjAgMCAwIDAgLjUgIDAgMCAwIDAgLjUgIDAgMCAwIDAgLjUgIDAgMCAwIDAuMzYgMCIvPjwvZmlsdGVyPjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBmaWxsPSIjMDcwYjE0Ii8+CjxnIGZpbHRlcj0idXJsKCNibCkiPgo8Y2lyY2xlIGN4PSIyMjkiIGN5PSIyNjEuNSIgcj0iMzc4IiBmaWxsPSIjMTRiOGE2Ii8+CjxjaXJjbGUgY3g9Ijk2Ny45IiBjeT0iMzA4LjIiIHI9IjM0MiIgZmlsbD0iIzBmNzY2ZSIvPgo8Y2lyY2xlIGN4PSI1OTAuOSIgY3k9Ijc5OS41IiByPSIzNjAiIGZpbGw9IiNmNTllMGIiLz4KPGNpcmNsZSBjeD0iMTA4MCIgY3k9IjgxMCIgcj0iMjcwIiBmaWxsPSIjMTRiOGE2IiBvcGFjaXR5PSIuNyIvPgo8L2c+PHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBmaWx0ZXI9InVybCgjbikiIG9wYWNpdHk9Ii41Ii8+PC9zdmc+",
+      "anchor": "about",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_nicmmsmimt",
+     "type": "cta",
+     "props": {
+      "title": "Want to order tea?",
+      "text": "Tell us what you need and how much. We will reply with the details.",
+      "cta": "Enquire now",
+      "ctaHref": "contact.html",
+      "anchor": "",
+      "tone": "brand"
+     }
+    },
+    {
+     "id": "s_o10pcmcimt",
+     "type": "footer",
+     "props": {
+      "brand": "Rison",
+      "text": "Rison Management (Pvt) Ltd. Products and services under one roof.",
+      "links": [
+       {
+        "label": "Home",
+        "href": "index.html"
+       },
+       {
+        "label": "Rison Tours",
+        "href": "tours.html"
+       },
+       {
+        "label": "Tea",
+        "href": "tea.html"
+       },
+       {
+        "label": "Spices",
+        "href": "spices.html"
+       },
+       {
+        "label": "Contact",
+        "href": "contact.html"
+       }
+      ],
+      "copyright": "© 2026 Rison Management (Pvt) Ltd. All rights reserved.",
+      "anchor": "",
+      "tone": "soft"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p_iqfqr1bimt",
+   "name": "Spices",
+   "slug": "spices",
+   "title": "Spices | Rison",
+   "description": "Sri Lankan spices from Rison: cinnamon, pepper, cardamom, cloves and more, whole and ground.",
+   "sections": [
+    {
+     "id": "s_d6ig3iiimt",
+     "type": "nav",
+     "props": {
+      "brand": "Rison",
+      "logo": "",
+      "linkMode": "pages",
+      "links": [],
+      "cta": "Contact us",
+      "ctaHref": "contact.html",
+      "anchor": "top",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_h2lwx13imt",
+     "type": "hero",
+     "props": {
+      "variant": "split",
+      "eyebrow": "Rison Spices",
+      "title": "Spices full of flavour",
+      "sub": "Whole and ground Sri Lankan spices for home kitchens, restaurants and gifts.",
+      "cta": "Enquire now",
+      "ctaHref": "contact.html",
+      "cta2": "See our spices",
+      "cta2Href": "#features",
+      "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDkwMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAwIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCBzbGljZSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJzZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2Y1OWUwYiIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjMTRiOGE2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGY3NjZlIi8+PC9saW5lYXJHcmFkaWVudD48ZmlsdGVyIGlkPSJuIiB4PSIwIiB5PSIwIiB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjg1IiBudW1PY3RhdmVzPSIyIiBzdGl0Y2hUaWxlcz0ic3RpdGNoIi8+PGZlQ29sb3JNYXRyaXggdmFsdWVzPSIwIDAgMCAwIC41ICAwIDAgMCAwIC41ICAwIDAgMCAwIC41ICAwIDAgMCAwLjI3IDAiLz48L2ZpbHRlcj48L2RlZnM+CjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0iIzA3MGIxNCIvPjxjaXJjbGUgY3g9IjYwMCIgY3k9IjUwNC4wMDAwMDAwMDAwMDAwNiIgcj0iMzI0IiBmaWxsPSJ1cmwoI3NnKSIvPjxyZWN0IHg9IjAiIHk9IjUwNCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iMyIgZmlsbD0iIzA3MGIxNCIvPjxyZWN0IHg9IjAiIHk9IjU1OS44IiB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI2IiBmaWxsPSIjMDcwYjE0Ii8+PHJlY3QgeD0iMCIgeT0iNjE1LjYiIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjkiIGZpbGw9IiMwNzBiMTQiLz48cmVjdCB4PSIwIiB5PSI2NzEuNCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iMTIiIGZpbGw9IiMwNzBiMTQiLz48cmVjdCB4PSIwIiB5PSI3MjcuMiIgd2lkdGg9IjEyMDAiIGhlaWdodD0iMTUiIGZpbGw9IiMwNzBiMTQiLz48cmVjdCB4PSIwIiB5PSI3ODMiIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjE4IiBmaWxsPSIjMDcwYjE0Ii8+PHJlY3QgeD0iMCIgeT0iODM4LjgiIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjIxIiBmaWxsPSIjMDcwYjE0Ii8+CjxyZWN0IHg9IjAiIHk9IjgxMCIgd2lkdGg9IjEyMDAiIGhlaWdodD0iOTAiIGZpbGw9IiMwNzBiMTQiLz48cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI5MDAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iLjQiLz48L3N2Zz4=",
+      "anchor": "home",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_h0brbs3imt",
+     "type": "features",
+     "props": {
+      "variant": "cards",
+      "eyebrow": "Our spices",
+      "title": "What we offer",
+      "sub": "Replace these with your own range and pack sizes.",
+      "items": [
+       {
+        "icon": "sparkles",
+        "title": "Cinnamon",
+        "text": "Sweet, warm and fragrant. Sticks and powder."
+       },
+       {
+        "icon": "bolt",
+        "title": "Black pepper",
+        "text": "Sharp and aromatic. Whole peppercorns and ground."
+       },
+       {
+        "icon": "heart",
+        "title": "Cardamom",
+        "text": "Rich and citrusy, for curries, tea and desserts."
+       },
+       {
+        "icon": "star",
+        "title": "Cloves",
+        "text": "Deep and strong, a little goes a long way."
+       },
+       {
+        "icon": "globe",
+        "title": "Nutmeg",
+        "text": "Warm and slightly sweet, for savoury and sweet dishes."
+       },
+       {
+        "icon": "sparkles",
+        "title": "Turmeric",
+        "text": "Golden and earthy, for colour and warmth in everyday cooking."
+       },
+       {
+        "icon": "bolt",
+        "title": "Curry powder",
+        "text": "A ready-made blend for quick, tasty curries."
+       },
+       {
+        "icon": "layers",
+        "title": "Gift packs",
+        "text": "Gift sets made up from your favourite spices."
+       }
+      ],
+      "anchor": "features",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_z3zjllrimt",
+     "type": "cta",
+     "props": {
+      "title": "Looking for spices in bulk or as gifts?",
+      "text": "Tell us what you need and how much. We will reply with the details.",
+      "cta": "Enquire now",
+      "ctaHref": "contact.html",
+      "anchor": "",
+      "tone": "brand"
+     }
+    },
+    {
+     "id": "s_3103nctimt",
+     "type": "footer",
+     "props": {
+      "brand": "Rison",
+      "text": "Rison Management (Pvt) Ltd. Products and services under one roof.",
+      "links": [
+       {
+        "label": "Home",
+        "href": "index.html"
+       },
+       {
+        "label": "Rison Tours",
+        "href": "tours.html"
+       },
+       {
+        "label": "Tea",
+        "href": "tea.html"
+       },
+       {
+        "label": "Spices",
+        "href": "spices.html"
+       },
+       {
+        "label": "Contact",
+        "href": "contact.html"
+       }
+      ],
+      "copyright": "© 2026 Rison Management (Pvt) Ltd. All rights reserved.",
+      "anchor": "",
+      "tone": "soft"
+     }
+    }
+   ]
+  },
+  {
+   "id": "p_x9kobuaimt",
+   "name": "Contact",
+   "slug": "contact",
+   "title": "Contact | Rison",
+   "description": "Get in touch with Rison Management (Pvt) Ltd.",
+   "sections": [
+    {
+     "id": "s_4h18ropimt",
+     "type": "nav",
+     "props": {
+      "brand": "Rison",
+      "logo": "",
+      "linkMode": "pages",
+      "links": [],
+      "cta": "Contact us",
+      "ctaHref": "contact.html",
+      "anchor": "top",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_6g1k5p1imt",
+     "type": "hero",
+     "props": {
+      "variant": "center",
+      "eyebrow": "Contact",
+      "title": "Get in touch",
+      "sub": "Questions about any of our products? We are happy to help.",
+      "cta": "",
+      "ctaHref": "",
+      "cta2": "",
+      "cta2Href": "",
+      "image": "",
+      "anchor": "home",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_if4bu8iimt",
+     "type": "contact",
+     "props": {
+      "eyebrow": "Message us",
+      "title": "Send a message",
+      "text": "Tell us which product you are interested in and we will reply as soon as we can.",
+      "mode": "mailto",
+      "target": "info@example.com",
+      "button": "Send message",
+      "anchor": "contact",
+      "tone": "default"
+     }
+    },
+    {
+     "id": "s_ggnm2lximt",
+     "type": "footer",
+     "props": {
+      "brand": "Rison",
+      "text": "Rison Management (Pvt) Ltd. Products and services under one roof.",
+      "links": [
+       {
+        "label": "Home",
+        "href": "index.html"
+       },
+       {
+        "label": "Rison Tours",
+        "href": "tours.html"
+       },
+       {
+        "label": "Tea",
+        "href": "tea.html"
+       },
+       {
+        "label": "Spices",
+        "href": "spices.html"
+       },
+       {
+        "label": "Contact",
+        "href": "contact.html"
+       }
+      ],
+      "copyright": "© 2026 Rison Management (Pvt) Ltd. All rights reserved.",
+      "anchor": "",
+      "tone": "soft"
+     }
+    }
+   ]
+  }
+ ],
+ "storage": "local",
+ "createdAt": 1797500666261,
+ "updatedAt": 1797500666261
+}

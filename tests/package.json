@@ -1,0 +1,8 @@
+{
+  "name": "dinisite-builder-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Regression tests for DiniSite Builder (separate from the app build)",
+  "scripts": { "test": "bash run-all.sh" },
+  "dependencies": { "axe-core": "4.14.1", "playwright": "1.63.0" }
+}

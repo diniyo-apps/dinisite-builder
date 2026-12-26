@@ -1,0 +1,50 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import http from 'node:http';
+import assert from 'node:assert/strict';
+const SERVER = new URL('../tools/sync/server.mjs', import.meta.url).pathname;
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dsync-'));
+const PORT = 18787; const B = `http://127.0.0.1:${PORT}`;
+let proc, pass = 0, fail = 0;
+const H = (extra = {}) => ({ 'X-DS-Sync': '1', ...extra });
+const start = (env = {}) => new Promise((res) => { proc = spawn('node', [SERVER], { env: { ...process.env, PORT, SYNC_DIR: DIR, MAX_MB: '1', MAX_TOTAL_MB: '3', KEEP_HISTORY: '5', ...env } }); proc.stdout.on('data', (d) => { if (String(d).includes('listening')) res(); }); proc.stderr.on('data', (d) => process.stderr.write(d)); });
+const stop = () => new Promise((res) => { proc.on('exit', res); proc.kill('SIGTERM'); });
+const put = (id, body, base, extra = {}) => fetch(`${B}/api/sync/p/${id}`, { method: 'PUT', headers: H({ 'Content-Type': 'application/json', 'X-DS-Base': String(base), 'X-DS-Updated': String(Date.now()), 'X-DS-Name': encodeURIComponent('Café ☕ site'), ...extra }), body });
+const list = async () => (await (await fetch(`${B}/api/sync/list`, { headers: H() })).json()).items;
+const proj = (n) => JSON.stringify({ id: 'x', n, pad: 'a'.repeat(50) });
+const t = async (name, fn) => { try { await fn(); pass++; console.log('ok  ', name); } catch (e) { fail++; console.log('FAIL', name, '\n    ', e.message.split('\n')[0]); } };
+
+await start();
+await t('request without the sync header is refused', async () => { const r = await fetch(`${B}/api/sync/list`); assert.equal(r.status, 400); });
+await t('ping and empty list', async () => { const r = await fetch(`${B}/api/sync/ping`, { headers: H() }); assert.equal(r.status, 200); assert.equal(r.headers.get('x-ds-sync'), '1'); assert.deepEqual(await list(), []); });
+await t('create project (base 0) gives rev 1', async () => { const r = await put('site_a1', proj(1), 0); assert.equal(r.status, 200); assert.equal((await r.json()).rev, 1); const l = await list(); assert.equal(l.length, 1); assert.equal(l[0].name, 'Café ☕ site'); });
+await t('download returns the exact body and headers', async () => { const r = await fetch(`${B}/api/sync/p/site_a1`, { headers: H() }); assert.equal(r.status, 200); assert.equal(await r.text(), proj(1)); assert.equal(r.headers.get('x-ds-rev'), '1'); });
+await t('wrong base is refused with 409 and nothing changes', async () => { const r = await put('site_a1', proj(99), 0); assert.equal(r.status, 409); assert.equal((await r.json()).rev, 1); const g = await (await fetch(`${B}/api/sync/p/site_a1`, { headers: H() })).text(); assert.equal(g, proj(1)); });
+await t('update with right base gives rev 2 and keeps rev 1 in history', async () => { const r = await put('site_a1', proj(2), 1); assert.equal((await r.json()).rev, 2); const h = await (await fetch(`${B}/api/sync/history/site_a1`, { headers: H() })).json(); assert.deepEqual(h.versions.map((v) => v.rev), [1]); const old = await (await fetch(`${B}/api/sync/history/site_a1/1`, { headers: H() })).text(); assert.equal(old, proj(1)); });
+await t('10 simultaneous updates: exactly one wins', async () => { const rs = await Promise.all(Array.from({ length: 10 }, (_, i) => put('site_a1', proj(100 + i), 2))); const codes = rs.map((r) => r.status).sort(); assert.equal(codes.filter((c) => c === 200).length, 1); assert.equal(codes.filter((c) => c === 409).length, 9); assert.equal((await list())[0].rev, 3); });
+await t('history keeps only the newest 5', async () => { let rev = 3; for (let i = 0; i < 8; i++) { const r = await put('site_a1', proj(200 + i), rev); rev = (await r.json()).rev; } const h = await (await fetch(`${B}/api/sync/history/site_a1`, { headers: H() })).json(); assert.equal(h.versions.length, 5); assert.equal(h.versions[0].rev, rev - 1); });
+await t('too big body is refused (413) and data is untouched', async () => { const cur = (await list())[0]; const big = JSON.stringify({ x: 'a'.repeat(1.2 * 1048576) }); const r = await put('site_a1', big, cur.rev); assert.equal(r.status, 413); const l = (await list())[0]; assert.equal(l.rev, cur.rev); });
+await t('not-a-project body is refused (400)', async () => { const cur = (await list())[0]; const r = await put('site_a1', 'hello world', cur.rev); assert.equal(r.status, 400); assert.equal((await list())[0].rev, cur.rev); });
+await t('upload cut half way changes nothing and leaves no temp file', async () => {
+  const cur = (await list())[0];
+  await new Promise((resolve) => { const rq = http.request({ host: '127.0.0.1', port: PORT, path: '/api/sync/p/site_a1', method: 'PUT', headers: H({ 'X-DS-Base': String(cur.rev), 'Content-Length': 5000, 'Content-Type': 'application/json' }) }); rq.on('error', () => {}); rq.write('{"a":"' + 'b'.repeat(1000)); setTimeout(() => { rq.destroy(); setTimeout(resolve, 300); }, 150); });
+  assert.equal((await list())[0].rev, cur.rev); assert.deepEqual(fs.readdirSync(path.join(DIR, 'tmp')), []);
+});
+await t('bad ids and path tricks are refused', async () => { for (const id of ['..', '..%2F..%2Fetc%2Fpasswd', 'a b', 'x'.repeat(80), '%2e%2e']) { const r = await put(id, proj(1), 0); assert.ok([400, 404].includes(r.status), id + ' -> ' + r.status); } assert.ok(!fs.existsSync(path.join(DIR, '..', 'passwd.json'))); assert.equal((await list()).length, 1); });
+await t('delete: wrong base 409, right base makes a tombstone, GET gives 410', async () => {
+  const cur = (await list())[0];
+  let r = await fetch(`${B}/api/sync/p/site_a1?base=${cur.rev - 1}`, { method: 'DELETE', headers: H() }); assert.equal(r.status, 409);
+  r = await fetch(`${B}/api/sync/p/site_a1?base=${cur.rev}`, { method: 'DELETE', headers: H() }); assert.equal(r.status, 200);
+  const l = (await list())[0]; assert.equal(l.deleted, true); assert.equal(l.rev, cur.rev + 1);
+  assert.equal((await fetch(`${B}/api/sync/p/site_a1`, { headers: H() })).status, 410);
+  const h = await (await fetch(`${B}/api/sync/history/site_a1`, { headers: H() })).json(); assert.ok(h.versions.some((v) => v.rev === cur.rev));
+});
+await t('delete again is safe; edit after delete revives the project', async () => {
+  const cur = (await list())[0];
+  let r = await fetch(`${B}/api/sync/p/site_a1?base=0`, { method: 'DELETE', headers: H() }); assert.equal(r.status, 200);
+  r = await put('site_a1', proj(300), cur.rev); assert.equal(r.status, 200); const l = (await list())[0]; assert.equal(l.deleted, false); assert.equal(l.rev, cur.rev + 1);
+});
+await t('storage quota stops uploads (507)', async () => { const chunk = JSON.stringify({ x: 'a'.repeat(900000) }); let last = 0; for (let i = 0; i < 4; i++) { const r = await put('q' + i, chunk, 0); last = r.status; if (r.status === 507) break; } assert.equal(last, 507); });
+await t('data survives a restart, temp files are cleaned', async () => { const before = JSON.stringify(await list()); fs.writeFileSync(path.join(DIR, 'tmp', 'junk'), 'x'); await stop(); await start(); assert.equal(JSON.stringify(await list()), before); assert.deepEqual(fs.readdirSync(path.join(DIR, 'tmp')), []); const g = await fetch(`${B}/api/sync/p/site_a1`, { headers: H() }); assert.equal(await g.text(), proj(300)); });
+await t('wrong methods and unknown paths', async () => { assert.equal((await fetch(`${B}/api/sync/p/site_a1`, { method: 'POST', headers: H() })).status, 405); assert.equal((await fetch(`${B}/api/sync/nope`, { headers: H() })).status, 404); });
+await stop(); fs.rmSync(DIR, { recursive: true, force: true });
+console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
