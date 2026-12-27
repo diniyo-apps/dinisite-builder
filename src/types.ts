@@ -54,7 +54,7 @@ export interface Brand {
 export interface LangDef { code: string; label: string; name: string; rtl?: boolean }
 export interface ChatBtn { on: boolean; side: 'right' | 'left' }
 /** AI chat served by a dini-mcp server. Added to published pages only. */
-export interface AiChat { on: boolean; server: string; business: string; side: 'right' | 'left' }
+export interface AiChat { on: boolean; server: string; business: string; side: 'right' | 'left'; avatar?: string; color?: string; greeting?: string }
 
 export interface Site {
   id: string;

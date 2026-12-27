@@ -20,6 +20,7 @@ import { SettingsModal } from './SettingsModal';
 import { askConfirm, confirmRemovePage, confirmRemoveSection } from './confirm';
 import { ToolsModal } from './Tools';
 import { Field } from './common';
+import { ChatLook } from './ChatLook';
 import { LanguagesModal } from './Languages';
 import { pendingTotal, useAutoTranslate } from '../lib/autotr';
 import { activeLang, allLangs, localize, pendingItems } from '../lib/i18n';
@@ -350,6 +351,7 @@ function SitePanel({ openSettings }: { openSettings: () => void }) {
               <option value="left">Left</option>
             </select>
           </Field>
+          <ChatLook ai={site.aiChat} set={(p) => setMeta({ aiChat: { ...site.aiChat!, ...p } })} />
           {(!site.aiChat.business || !chatServer(site.aiChat.server)) && <p className="tip warn">Add the business ID and an https:// server address, or the chat will not show.</p>}
           <p className="tip">The chat shows on the published site, not in this preview. In the dini-mcp dashboard, add this site's address under "Websites allowed". Pick a topic for each page in the Pages panel.</p>
         </>

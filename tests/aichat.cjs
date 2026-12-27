@@ -36,7 +36,7 @@ const OUT = path.join(__dirname, '..', 'out', 'aichat');
   await t('export has one deferred script with business, topic and theme', async () => {
     const html = await zipNow();
     eq((html.match(/widget\.js/g) || []).length, 1);
-    ok(html.includes('<script src="https://chat.test/widget.js" data-business="rison" data-portfolio="tea" data-side="right" data-theme="page" defer></script>'), 'tag');
+    ok(html.includes('<script src="https://chat.test/widget.js" data-business="rison" data-portfolio="tea" data-side="right" data-pos="right" data-theme="page" defer></script>'), 'tag');
     ok(/<html[^>]*class="[^"]*has-aichat/.test(html), 'class');
     ok(!fs.readFileSync(path.join(OUT, '404.html'), 'utf8').includes('data-portfolio="x"'), '404');
   });

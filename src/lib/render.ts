@@ -330,11 +330,30 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
 export const chatServer = (v: string) => { const s = String(v || '').trim().replace(/\/+$/, ''); return /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(s) ? s : ''; };
 /** True when this page gets the AI chat script. */
 export const hasAiChat = (site: Site, page: Page) => !!site.aiChat?.on && page.chat !== 'off' && !!chatServer(site.aiChat.server) && SLUG.test(site.aiChat.business);
+export const CHAT_AVATARS = ['chat', 'headset', 'robot', 'smile', 'leaf', 'cup', 'compass', 'pin'] as const;
+/** Largest custom chat picture kept in the page (the widget accepts up to 100,000 characters). */
+export const CHAT_AVATAR_MAX_CHARS = 40000;
+/** The avatar value if the widget will accept it, otherwise ''. */
+export function chatAvatar(v: unknown): string {
+  const a = String(v ?? '').trim(); if (!a) return '';
+  if ((CHAT_AVATARS as readonly string[]).includes(a)) return a;
+  if (/^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(a)) return a.length <= CHAT_AVATAR_MAX_CHARS ? a : '';
+  if (/^https:\/\/[^\s"'<>]+$/i.test(a)) return a.length <= 2048 ? a : '';
+  try {
+    const g = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(a)];
+    if (g.length === 1 && /\p{Extended_Pictographic}/u.test(a) && !a.includes('\u20E3')) return a;
+  } catch { /* no emoji check available: leave it out */ }
+  return '';
+}
+export const chatColor = (v: unknown) => { const c = String(v ?? '').trim(); return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c) ? c : ''; };
+export const chatGreeting = (v: unknown) => [...String(v ?? '').replace(/\s+/g, ' ').trim()].slice(0, 40).join('');
 function aiChatTag(site: Site, page: Page): string {
   if (!hasAiChat(site, page)) return '';
   const a = site.aiChat!;
   const topic = page.chat && SLUG.test(page.chat) ? ` data-portfolio="${page.chat}"` : '';
-  return `<script src="${esc(chatServer(a.server))}/widget.js" data-business="${a.business}"${topic} data-side="${a.side === 'left' ? 'left' : 'right'}" data-theme="page" defer></script>\n`;
+  const side = a.side === 'left' ? 'left' : 'right';
+  const at = (n: string, v: string) => (v ? ` data-${n}="${esc(v)}"` : '');
+  return `<script src="${esc(chatServer(a.server))}/widget.js" data-business="${a.business}"${topic} data-side="${side}" data-pos="${side}"${at('avatar', chatAvatar(a.avatar))}${at('color', chatColor(a.color))}${at('greeting', chatGreeting(a.greeting))} data-theme="page" defer></script>\n`;
 }
 
 const WA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20.5l1.7-5.5A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 8.5c0 3.4 2.6 6 6 6l1.3-1.6-2-1-1 .7a4 4 0 0 1-1.6-1.6l.7-1-1-2z" fill="currentColor" stroke="none"/></svg>';

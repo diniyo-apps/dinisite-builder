@@ -43,8 +43,11 @@ export function buildFiles(site: Site): FileMap {
       return up + path;
     });
 
-  const extract = (html: string): string =>
-    extractFiles(html).replace(re, (full, mime: string, b64: string) => {
+  // The AI chat script tag keeps its picture inline: the widget accepts only https: or data: pictures, never a file path.
+  const extract = (html0: string): string => {
+    const keep: string[] = [];
+    const html = html0.replace(/<script src="[^"]*\/widget\.js"[^>]*><\/script>/g, (m) => { keep.push(m); return `\u0000K${keep.length - 1}\u0000`; });
+    return extractFiles(html).replace(re, (full, mime: string, b64: string) => {
       if (mime === 'image/svg+xml' && b64.length < 2500) return full;
       let path = imageMap.get(full);
       if (!path) {
@@ -53,7 +56,8 @@ export function buildFiles(site: Site): FileMap {
         files[path] = b64ToBytes(b64);
       }
       return up + path;
-    });
+    }).replace(/\u0000K(\d+)\u0000/g, (_m, i: string) => keep[+i]);
+  };
 
   site.pages.forEach((pg) => {
     files[pageFile(pg)] = extract(renderDocument(site, pg, pageFile));
